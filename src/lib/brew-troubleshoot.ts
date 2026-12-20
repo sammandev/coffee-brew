@@ -2,7 +2,7 @@ import { normalizeBrewMethod } from "@/lib/brew-methods";
 
 export const BREW_ISSUES = ["sour", "bitter", "weak", "strong"] as const;
 export type BrewIssue = (typeof BREW_ISSUES)[number];
-export type MethodFamily = "filter" | "immersion" | "espresso" | "cold_brew";
+export type MethodFamily = "filter" | "immersion" | "espresso" | "moka" | "cold_brew";
 type Locale = "en" | "id";
 type AdviceRule = "uneven" | BrewIssue;
 type AdviceOptions = Partial<Record<MethodFamily | "default", Record<Locale, string>>>;
@@ -24,6 +24,10 @@ const ADVICE: Record<AdviceRule, AdviceOptions> = {
 			en: "Distribute and tamp the grounds evenly before pulling the shot.",
 			id: "Ratakan dan padatkan bubuk secara merata sebelum menarik shot.",
 		},
+		moka: {
+			en: "Fill the basket level without tamping, and brew on medium low heat.",
+			id: "Isi basket hingga rata tanpa dipadatkan, lalu seduh dengan api sedang kecil.",
+		},
 	},
 	sour: {
 		default: {
@@ -41,6 +45,10 @@ const ADVICE: Record<AdviceRule, AdviceOptions> = {
 		cold_brew: {
 			en: "Steep 2 to 4 hours longer next time.",
 			id: "Rendam 2 sampai 4 jam lebih lama lain kali.",
+		},
+		moka: {
+			en: "Start with hot water in the base and grind a little finer.",
+			id: "Mulai dengan air panas di bagian bawah dan giling sedikit lebih halus.",
 		},
 	},
 	bitter: {
@@ -60,6 +68,10 @@ const ADVICE: Record<AdviceRule, AdviceOptions> = {
 			en: "Steep 2 to 4 hours less next time, or grind coarser.",
 			id: "Rendam 2 sampai 4 jam lebih singkat lain kali, atau giling lebih kasar.",
 		},
+		moka: {
+			en: "Take the pot off the heat as soon as it starts to sputter, and grind a little coarser.",
+			id: "Angkat moka pot dari api begitu mulai berdesis, dan giling sedikit lebih kasar.",
+		},
 	},
 	weak: {
 		default: {
@@ -69,6 +81,10 @@ const ADVICE: Record<AdviceRule, AdviceOptions> = {
 		espresso: {
 			en: "Use 1 g more coffee in the basket, or pull a shorter shot.",
 			id: "Gunakan 1 g kopi lebih banyak di basket, atau tarik shot yang lebih pendek.",
+		},
+		moka: {
+			en: "Fill the basket to the top and level it, without pressing.",
+			id: "Isi basket sampai penuh lalu ratakan, tanpa ditekan.",
 		},
 	},
 	strong: {
@@ -84,6 +100,10 @@ const ADVICE: Record<AdviceRule, AdviceOptions> = {
 			en: "Dilute with a little more water or milk when serving.",
 			id: "Encerkan dengan sedikit air atau susu saat menyajikan.",
 		},
+		moka: {
+			en: "Add a little hot water to the cup when serving.",
+			id: "Tambahkan sedikit air panas ke cangkir saat menyajikan.",
+		},
 	},
 };
 
@@ -94,8 +114,9 @@ export function isLowRating(rating: number | null | undefined) {
 export function getMethodFamily(method: string): MethodFamily {
 	switch (normalizeBrewMethod(method)) {
 		case "Espresso":
-		case "Moka Pot":
 			return "espresso";
+		case "Moka Pot":
+			return "moka";
 		case "French Press":
 		case "Clever Dripper":
 		case "AeroPress":

@@ -11,7 +11,7 @@ import {
 describe("getMethodFamily", () => {
 	it.each([
 		["Espresso", "espresso"],
-		["Moka Pot", "espresso"],
+		["Moka Pot", "moka"],
 		["French Press", "immersion"],
 		["Clever Dripper", "immersion"],
 		["AeroPress", "immersion"],
@@ -60,6 +60,12 @@ const adviceCases = [
 		id: "Ratakan dan padatkan bubuk secara merata sebelum menarik shot.",
 	},
 	{
+		issues: ["sour", "bitter"],
+		method: "Moka Pot",
+		en: "Fill the basket level without tamping, and brew on medium low heat.",
+		id: "Isi basket hingga rata tanpa dipadatkan, lalu seduh dengan api sedang kecil.",
+	},
+	{
 		issues: ["sour"],
 		method: "V60",
 		en: "Grind a little finer next time. Sour usually means the water passed through too fast.",
@@ -82,6 +88,12 @@ const adviceCases = [
 		method: "Cold Brew",
 		en: "Steep 2 to 4 hours longer next time.",
 		id: "Rendam 2 sampai 4 jam lebih lama lain kali.",
+	},
+	{
+		issues: ["sour"],
+		method: "Moka Pot",
+		en: "Start with hot water in the base and grind a little finer.",
+		id: "Mulai dengan air panas di bagian bawah dan giling sedikit lebih halus.",
 	},
 	{
 		issues: ["bitter"],
@@ -108,6 +120,12 @@ const adviceCases = [
 		id: "Rendam 2 sampai 4 jam lebih singkat lain kali, atau giling lebih kasar.",
 	},
 	{
+		issues: ["bitter"],
+		method: "Moka Pot",
+		en: "Take the pot off the heat as soon as it starts to sputter, and grind a little coarser.",
+		id: "Angkat moka pot dari api begitu mulai berdesis, dan giling sedikit lebih kasar.",
+	},
+	{
 		issues: ["weak"],
 		method: "V60",
 		en: "Use 1 to 2 g more coffee with the same amount of water.",
@@ -120,6 +138,12 @@ const adviceCases = [
 		id: "Gunakan 1 g kopi lebih banyak di basket, atau tarik shot yang lebih pendek.",
 	},
 	{
+		issues: ["weak"],
+		method: "Moka Pot",
+		en: "Fill the basket to the top and level it, without pressing.",
+		id: "Isi basket sampai penuh lalu ratakan, tanpa ditekan.",
+	},
+	{
 		issues: ["strong"],
 		method: "V60",
 		en: "Use a little more water, or 1 to 2 g less coffee.",
@@ -130,6 +154,12 @@ const adviceCases = [
 		method: "Espresso",
 		en: "Pull a slightly longer shot, or add hot water for an americano.",
 		id: "Tarik shot sedikit lebih panjang, atau tambahkan air panas untuk americano.",
+	},
+	{
+		issues: ["strong"],
+		method: "Moka Pot",
+		en: "Add a little hot water to the cup when serving.",
+		id: "Tambahkan sedikit air panas ke cangkir saat menyajikan.",
 	},
 	{
 		issues: ["strong"],
@@ -180,6 +210,7 @@ describe("troubleshooting copy", () => {
 			["filter", "V60"],
 			["immersion", "French Press"],
 			["espresso", "Espresso"],
+			["moka", "Moka Pot"],
 			["cold_brew", "Cold Brew"],
 		] as const;
 		const copy = (["en", "id"] as const).flatMap((locale) => [
