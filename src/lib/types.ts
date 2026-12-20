@@ -137,9 +137,9 @@ export interface BrewReview extends ReviewInput {
 }
 
 export interface RatingAggregate {
-	/** Mean of the 5 flavor dimensions — used only in Rating Snapshot / Flavor Radar */
+	/** Mean of the 5 flavor dimensions, used only in Rating Snapshot / Flavor Radar */
 	flavor_avg: number;
-	/** Mean of submitted star_rating values — primary public score */
+	/** Mean of submitted star_rating values, primary public score */
 	star_avg: number;
 	/** Per-star count histogram for 1–5 stars */
 	star_histogram: Record<1 | 2 | 3 | 4 | 5, number>;

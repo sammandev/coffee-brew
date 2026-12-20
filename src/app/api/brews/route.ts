@@ -146,7 +146,7 @@ export async function POST(request: Request) {
 		const missingTagsColumn = isMissingColumnError(error, ["tags"]);
 		const missingBeanProcessColumn = isMissingColumnError(error, ["bean_process"]);
 		const missingRecommendedMethodsColumn = isMissingColumnError(error, ["recommended_methods"]);
-		console.warn("[brews:create] optional columns missing; retrying insert with compatibility payload");
+		console.warn("[brews:create] optional columns missing, retrying insert with compatibility payload");
 
 		const compatibilityPayload: Record<string, unknown> = {
 			...insertPayload,

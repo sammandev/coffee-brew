@@ -62,7 +62,7 @@ export async function GET(request: Request) {
 			return NextResponse.redirect(`${origin}${safePath}`);
 		}
 		// Code was present but exchange failed (expired, replayed, etc.).
-		// Do NOT fall through to the OTP path — fail immediately.
+		// Do NOT fall through to the OTP path, fail immediately.
 		return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
 	}
 

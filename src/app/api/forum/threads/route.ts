@@ -72,7 +72,7 @@ export async function GET(request: Request) {
 
 	// For computed sorts (most_reacted / most_discussed) we need to rank the full
 	// result set before applying pagination. We do this in two passes:
-	//   1. Fetch all matching thread IDs (no content — minimal payload).
+	//   1. Fetch all matching thread IDs (no content, minimal payload).
 	//   2. Call the pre-built RPC to get aggregate counts for those IDs.
 	//   3. Sort IDs by count descending, slice to the requested page window.
 	//   4. Fetch full thread rows only for the page of IDs.
@@ -323,7 +323,7 @@ export async function POST(request: Request) {
 			break;
 		}
 
-		// Unique constraint violation on slug — retry with next suffix
+		// Unique constraint violation on slug, retry with next suffix
 		if (result.error.code === "23505" && attempt < MAX_SLUG_ATTEMPTS) {
 			continue;
 		}
@@ -356,7 +356,7 @@ export async function POST(request: Request) {
 
 	if (isSuspiciousForumContent(parsed.data.content)) {
 		await supabase.from("forum_reports").insert({
-			reporter_id: null, // System-generated report — see metadata.auto_flagged
+			reporter_id: null, // System-generated report, see metadata.auto_flagged
 			target_type: "thread",
 			target_id: data.id,
 			reason: "Automatic spam review",

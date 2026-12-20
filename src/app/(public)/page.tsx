@@ -200,12 +200,12 @@ export default async function LandingPage() {
 		locale === "id"
 			? [
 					["Pilih resep", "Telusuri resep komunitas untuk V60, AeroPress, espresso, cold brew, dan lainnya."],
-					["Sesuaikan porsi", "Ubah takaran kopi atau jumlah cangkir; air di setiap langkah ikut dihitung ulang."],
+					["Sesuaikan porsi", "Ubah takaran kopi atau jumlah cangkir, dan air di setiap langkah ikut dihitung ulang."],
 					["Ikuti timer", "Satu langkah di layar, hitung mundur besar, total air, dan isyarat suara saat berganti langkah."],
 				]
 			: [
 					["Pick a recipe", "Browse community recipes for V60, AeroPress, espresso, cold brew and more."],
-					["Scale it to your cup", "Change the dose or number of cups; the water for every step is recalculated."],
+					["Scale it to your cup", "Change the dose or number of cups, and the water for every step is recalculated."],
 					[
 						"Follow the timer",
 						"One step on screen, a large countdown, the running water total and a sound cue at each change.",

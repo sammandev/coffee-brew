@@ -229,7 +229,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 		const missingRecommendedMethodsColumn = isMissingColumnError(error, ["recommended_methods"]);
 		imageColumnsApplied = !missingImageColumns;
 
-		console.warn("[brews:update] optional columns missing; retrying update with compatibility payload");
+		console.warn("[brews:update] optional columns missing, retrying update with compatibility payload");
 		const compatibilityPayload: Record<string, unknown> = {
 			...updatePayload,
 			...(missingImageColumns
