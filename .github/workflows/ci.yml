@@ -4,10 +4,10 @@ on:
   pull_request:
     branches: [main]
     paths-ignore:
-      - '**/*.md'
-      - '*.md'
-      - 'LICENSE'
-      - '.gitignore'
+      - "**/*.md"
+      - "*.md"
+      - "LICENSE"
+      - ".gitignore"
   push:
     branches: [main]
 

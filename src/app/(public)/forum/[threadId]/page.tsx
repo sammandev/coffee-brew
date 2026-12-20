@@ -532,7 +532,7 @@ export default async function ThreadDetailPage({ params, searchParams }: ThreadD
 									{authorInfo.name.charAt(0).toUpperCase()}
 								</div>
 							)}
-							{Boolean(session) && authorInfo.showOnlineStatus && isOnlineByLastActive(authorInfo.lastActiveAt) ? (
+							{session && authorInfo.showOnlineStatus && isOnlineByLastActive(authorInfo.lastActiveAt) ? (
 								<span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border border-(--surface-elevated) bg-emerald-500" />
 							) : null}
 						</div>

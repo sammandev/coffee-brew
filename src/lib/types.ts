@@ -4,13 +4,7 @@ import type { Locale, ThemePreference } from "@/lib/i18n/types";
 export type Role = "user" | "admin" | "superuser";
 
 export type PermissionAction =
-	| "create"
-	| "read"
-	| "update"
-	| "delete"
-	| "moderate"
-	| "manage_permissions"
-	| "manage_users";
+	"create" | "read" | "update" | "delete" | "moderate" | "manage_permissions" | "manage_users";
 
 export type ResourceKey = "landing" | "brews" | "catalog" | "forum" | "reviews" | "users" | "rbac";
 

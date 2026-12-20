@@ -183,21 +183,21 @@ High-level behavior:
 
 Copy `.env.example` to `.env.local` (or `.env`) and fill values.
 
-| Variable                           | Required                    | Description                                             |
-| ---------------------------------- | --------------------------- | ------------------------------------------------------- |
-| `APP_MAINTENANCE_MODE`           | No (default `false`)      | Redirect non-excluded traffic to `/503` when `true` |
-| `NEXT_PUBLIC_APP_URL`            | Yes                         | App base URL (local/prod)                               |
-| `NEXT_PUBLIC_SUPABASE_URL`       | Yes                         | Supabase project URL                                    |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Yes                         | Supabase anon key                                       |
-| `SUPABASE_SERVICE_ROLE_KEY`      | Yes                         | Service role key for privileged server operations       |
-| `SUPABASE_DATABASE_URL`          | Yes (for migration scripts) | Postgres connection string for `migrate:list/push`    |
-| `RESEND_API_KEY`                 | Optional                    | Transactional email provider key                        |
-| `RESEND_FROM_EMAIL`              | Optional                    | Sender identity used by Resend                          |
-| `BREVO_API_KEY`                  | Optional                    | Newsletter sync provider key                            |
-| `BREVO_BASE_URL`                 | Optional                    | Brevo API base URL (`https://api.brevo.com/v3`)       |
-| `BREVO_LIST_IDS`                 | Optional                    | CSV list IDs for newsletter sync                        |
-| `TURNSTILE_SECRET_KEY`           | Optional                    | Server-side Turnstile validation                        |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional                    | Client-side Turnstile site key                          |
+| Variable                         | Required                    | Description                                         |
+| -------------------------------- | --------------------------- | --------------------------------------------------- |
+| `APP_MAINTENANCE_MODE`           | No (default `false`)        | Redirect non-excluded traffic to `/503` when `true` |
+| `NEXT_PUBLIC_APP_URL`            | Yes                         | App base URL (local/prod)                           |
+| `NEXT_PUBLIC_SUPABASE_URL`       | Yes                         | Supabase project URL                                |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Yes                         | Supabase anon key                                   |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Yes                         | Service role key for privileged server operations   |
+| `SUPABASE_DATABASE_URL`          | Yes (for migration scripts) | Postgres connection string for `migrate:list/push`  |
+| `RESEND_API_KEY`                 | Optional                    | Transactional email provider key                    |
+| `RESEND_FROM_EMAIL`              | Optional                    | Sender identity used by Resend                      |
+| `BREVO_API_KEY`                  | Optional                    | Newsletter sync provider key                        |
+| `BREVO_BASE_URL`                 | Optional                    | Brevo API base URL (`https://api.brevo.com/v3`)     |
+| `BREVO_LIST_IDS`                 | Optional                    | CSV list IDs for newsletter sync                    |
+| `TURNSTILE_SECRET_KEY`           | Optional                    | Server-side Turnstile validation                    |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional                    | Client-side Turnstile site key                      |
 
 ## Getting Started
 
