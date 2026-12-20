@@ -258,7 +258,7 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 	])("reports suspicious edited $targetType content", async ({ parentCommentId, targetType }) => {
 		if (!mockComment) throw new Error("Comment mock was not initialized");
 		mockComment = { ...mockComment, parent_comment_id: parentCommentId };
-		mockIsSuspiciousForumContent.mockReturnValue(true);
+		mockIsSuspiciousForumContent.mockImplementation((content: string) => content.includes("Suspicious"));
 
 		const response = await patch("Suspicious edited content");
 
@@ -275,6 +275,19 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 				metadata: { auto_flagged: true, thread_id: "thread-1", edited: true },
 			},
 		]);
+	});
+
+	it("does not report a comment that was already suspicious before editing", async () => {
+		if (!mockComment) throw new Error("Comment mock was not initialized");
+		mockComment = { ...mockComment, content: "<p>Existing casino link</p>" };
+		mockIsSuspiciousForumContent.mockImplementation((content: string) => content.toLowerCase().includes("casino"));
+
+		const response = await patch("Corrected casino link");
+
+		expect(response.status).toBe(200);
+		expect(mockIsSuspiciousForumContent).toHaveBeenNthCalledWith(1, "<p>Corrected casino link</p>");
+		expect(mockIsSuspiciousForumContent).toHaveBeenNthCalledWith(2, "<p>Existing casino link</p>");
+		expect(mockInsertedReports).toEqual([]);
 	});
 
 	it("returns 404 for an unknown comment", async () => {

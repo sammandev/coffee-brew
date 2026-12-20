@@ -91,7 +91,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 			linkPath: `/forum/${comment.thread_id}#comment-${comment.id}`,
 			metadata: { thread_id: comment.thread_id, comment_id: comment.id, updated: true },
 		});
-		if (isSuspiciousForumContent(parsed.data.content)) {
+		if (isSuspiciousForumContent(parsed.data.content) && !isSuspiciousForumContent(comment.content)) {
 			await supabase.from("forum_reports").insert({
 				reporter_id: permission.context.userId,
 				target_type: comment.parent_comment_id ? "reply" : "comment",
