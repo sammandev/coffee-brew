@@ -61,6 +61,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 	const q = getFirstParam(params.q).trim().toLowerCase();
 	const tag = getFirstParam(params.tag).trim().toLowerCase();
 	const method = getFirstParam(params.method).trim().toLowerCase();
+	// Methods are stored as labels ("Cold Brew") or slugs ("cold_brew") but always shown as labels;
+	// `_` matches any single character in ILIKE, so one pattern finds both.
+	const methodPattern = method.replace(/[\s_-]+/g, "_");
 	const roastery = getFirstParam(params.roastery).trim().toLowerCase();
 	const brewer = getFirstParam(params.brewer).trim().toLowerCase();
 	const minRatingParam = getFirstParam(params.minRating).trim();
@@ -86,7 +89,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 		}
 	}
 	if (tag.length > 0) popularTagsQuery = popularTagsQuery.contains("tags", [tag]);
-	if (method.length > 0) popularTagsQuery = popularTagsQuery.ilike("brew_method", `%${method}%`);
+	if (method.length > 0) popularTagsQuery = popularTagsQuery.ilike("brew_method", `%${methodPattern}%`);
 	if (roastery.length > 0) popularTagsQuery = popularTagsQuery.ilike("brand_roastery", `%${roastery}%`);
 	if (brewer.length > 0) popularTagsQuery = popularTagsQuery.ilike("brewer_name", `%${brewer}%`);
 	const { data: popularTagRows } = await popularTagsQuery;
@@ -125,7 +128,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 			}
 		}
 		if (tag.length > 0) filtered = filtered.contains("tags", [tag]);
-		if (method.length > 0) filtered = filtered.ilike("brew_method", `%${method}%`);
+		if (method.length > 0) filtered = filtered.ilike("brew_method", `%${methodPattern}%`);
 		if (roastery.length > 0) filtered = filtered.ilike("brand_roastery", `%${roastery}%`);
 		if (brewer.length > 0) filtered = filtered.ilike("brewer_name", `%${brewer}%`);
 		const { data: candidateRows } = await filtered;
@@ -200,7 +203,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 			}
 		}
 		if (tag.length > 0) pageQuery = pageQuery.contains("tags", [tag]);
-		if (method.length > 0) pageQuery = pageQuery.ilike("brew_method", `%${method}%`);
+		if (method.length > 0) pageQuery = pageQuery.ilike("brew_method", `%${methodPattern}%`);
 		if (roastery.length > 0) pageQuery = pageQuery.ilike("brand_roastery", `%${roastery}%`);
 		if (brewer.length > 0) pageQuery = pageQuery.ilike("brewer_name", `%${brewer}%`);
 
