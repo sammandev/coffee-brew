@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrewMode } from "@/components/brew/brew-mode";
 import { getSessionContext } from "@/lib/auth";
-import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
+import { canAccessBrew, shouldReadUnpublishedBrew } from "@/lib/brew-access";
 import {
 	clampScaleFactor,
 	formatMethodLabel,
@@ -30,10 +30,10 @@ export default async function BrewGuidePage({
 		getSessionContext(),
 	]);
 	const { brew, steps: stepRows } = await getBrewDetail(id, {
-		includeUnpublished: canReadUnpublishedBrew(session?.role),
+		includeUnpublished: shouldReadUnpublishedBrew(session),
 	});
 
-	if (!brew || !canAccessBrew(brew.status, session?.role)) {
+	if (!brew || !canAccessBrew(brew.status, session?.role, { isOwner: session?.userId === brew.owner_id })) {
 		notFound();
 	}
 

@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { getSessionContext } from "@/lib/auth";
-import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
+import { canAccessBrew, shouldReadUnpublishedBrew } from "@/lib/brew-access";
 import { formatClock, formatMethodLabel, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage, getStatusBadgeProps } from "@/lib/i18n/messages";
@@ -30,13 +30,13 @@ const FlavorRadarChart = dynamic(() =>
 export default async function BrewDetailPage({ params }: { params: Promise<{ id: string }> }) {
 	const [{ id }, { locale }] = await Promise.all([params, getServerI18n()]);
 	const [session, supabase] = await Promise.all([getSessionContext(), createSupabaseServerClient()]);
-	const canReadUnpublished = canReadUnpublishedBrew(session?.role);
-	const detail = await getBrewDetail(id, { includeUnpublished: canReadUnpublished });
+	const detail = await getBrewDetail(id, { includeUnpublished: shouldReadUnpublishedBrew(session) });
 	const { brew, reviews, aggregate, steps: stepRows } = detail;
 
-	if (!brew || !canAccessBrew(brew.status, session?.role)) {
+	if (!brew || !canAccessBrew(brew.status, session?.role, { isOwner: session?.userId === brew.owner_id })) {
 		notFound();
 	}
+	const isPublished = brew.status === "published";
 	const myReview = session ? (reviews.find((review) => review.reviewer_id === session.userId) ?? null) : null;
 	const [{ data: wishlistRow }, { data: wishlistCountRows }] = await Promise.all([
 		session
@@ -257,29 +257,39 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 
 					{/* Actions */}
 					<div className="flex flex-wrap items-center gap-2 pt-1">
-						<Link
-							href={`/forum?discussBrewId=${brew.id}`}
-							className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold text-(--accent) transition hover:bg-(--sand)/15"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-								aria-hidden="true"
-								focusable="false"
-							>
-								<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-							</svg>
-							{m("brew.discuss")}
-						</Link>
-						{session ? (
-							<WishlistToggleButton brewId={brew.id} locale={locale} initialWishlisted={Boolean(wishlistRow)} />
-						) : null}
+						{isPublished ? (
+							<>
+								<Link
+									href={`/forum?discussBrewId=${brew.id}`}
+									className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold text-(--accent) transition hover:bg-(--sand)/15"
+								>
+									<svg
+										width="14"
+										height="14"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										aria-hidden="true"
+										focusable="false"
+									>
+										<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+									</svg>
+									{m("brew.discuss")}
+								</Link>
+								{session ? (
+									<WishlistToggleButton brewId={brew.id} locale={locale} initialWishlisted={Boolean(wishlistRow)} />
+								) : null}
+							</>
+						) : (
+							<p className="text-sm text-(--muted)">
+								{locale === "id"
+									? "Ini pratinjau. Hanya kamu dan moderator yang bisa melihat racikan ini sampai dipublikasikan."
+									: "This is a preview. Only you and moderators can see this recipe until it is published."}
+							</p>
+						)}
 					</div>
 				</div>
 			</div>
@@ -410,7 +420,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 			<RecentReviewsSection aggregate={aggregate} locale={locale} reviews={reviewCards} />
 
 			{/* Review form */}
-			{session ? (
+			{!isPublished ? null : session ? (
 				<div className="space-y-3">
 					{myReview ? (
 						<Card>

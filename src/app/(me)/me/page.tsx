@@ -71,12 +71,23 @@ export default async function MePage() {
 							<p className="text-xs text-(--muted)">
 								{locale === "id" ? "Diperbarui" : "Updated"} {formatDate(brew.updated_at, locale)}
 							</p>
-							<Link
-								href={`/me/brews/${brew.id}/edit`}
-								className="mt-4 inline-block text-sm font-semibold text-(--accent) underline"
-							>
-								{locale === "id" ? "Ubah Racikan" : "Edit Brew"}
-							</Link>
+							<div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-(--accent)">
+								<Link href={`/me/brews/${brew.id}/edit`} className="underline">
+									{locale === "id" ? "Ubah Racikan" : "Edit Brew"}
+								</Link>
+								<Link href={`/brew/${brew.id}`} className="underline">
+									{brew.status === "published"
+										? locale === "id"
+											? "Lihat"
+											: "View"
+										: locale === "id"
+											? "Pratinjau"
+											: "Preview"}
+								</Link>
+								<Link href={`/brew/${brew.id}/guide`} className="underline">
+									{locale === "id" ? "Seduh" : "Brew"}
+								</Link>
+							</div>
 						</Card>
 					))}
 				</div>
