@@ -251,7 +251,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 			coffeeDoseGrams: toPositiveNumber(formData.get("coffeeDoseGrams")),
 			waterGrams: toPositiveNumber(formData.get("waterGrams")),
 			yieldServings: toPositiveNumber(formData.get("yieldServings")),
-			steps: toStepPayload(steps),
+			steps: toStepPayload(steps, locale),
 			notes: notes,
 			imageUrl: normalizedImageUrl.length > 0 ? normalizedImageUrl : null,
 			imageAlt: normalizedImageUrl.length > 0 && normalizedImageAlt.length > 0 ? normalizedImageAlt : null,

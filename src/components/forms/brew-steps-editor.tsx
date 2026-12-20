@@ -34,17 +34,18 @@ export function toEditableSteps(steps: BrewStep[]): EditableBrewStep[] {
 	}));
 }
 
-/** Rows the author left completely blank are dropped rather than reported as errors. */
-export function toStepPayload(steps: EditableBrewStep[]) {
+/** Rows left completely blank are dropped; a row with only timing or water is named after its type. */
+export function toStepPayload(steps: EditableBrewStep[], locale: "en" | "id" = "en") {
 	return steps
-		.filter((step) => step.title.trim().length > 0 || step.instruction.trim().length > 0)
 		.map((step) => ({
 			kind: step.kind,
 			title: step.title.trim(),
 			instruction: step.instruction.trim(),
 			durationSeconds: Math.max(0, Math.round(Number(step.durationSeconds) || 0)),
 			waterGrams: Number(step.waterGrams) > 0 ? Number(step.waterGrams) : null,
-		}));
+		}))
+		.filter((step) => step.title || step.instruction || step.durationSeconds > 0 || step.waterGrams !== null)
+		.map((step) => ({ ...step, title: step.title || getStepKindLabel(step.kind, locale) }));
 }
 
 interface BrewStepsEditorProps {
@@ -56,7 +57,7 @@ interface BrewStepsEditorProps {
 
 export function BrewStepsEditor({ locale, steps, onChange, onSuggest }: BrewStepsEditorProps) {
 	const text = (en: string, id: string) => (locale === "id" ? id : en);
-	const payload = toStepPayload(steps);
+	const payload = toStepPayload(steps, locale);
 	const totalSeconds = payload.reduce((sum, step) => sum + step.durationSeconds, 0);
 	const totalWater = payload.reduce((sum, step) => sum + (step.waterGrams ?? 0), 0);
 
