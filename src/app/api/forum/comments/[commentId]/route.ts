@@ -8,8 +8,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { forumCommentSchema } from "@/lib/validators";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ commentId: string }> }) {
-	const permission = await requirePermission("forum", "update");
-	if (permission.response) return permission.response;
+	let permission = await requirePermission("forum", "moderate");
+	const isModerator = !permission.response;
+	if (permission.response) {
+		permission = await requirePermission("forum", "update");
+		if (permission.response) return permission.response;
+	}
 
 	const { commentId } = await params;
 	const supabase = await createSupabaseServerClient();
@@ -31,7 +35,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 		return apiError("Thread not found", 404);
 	}
 
-	const isModerator = permission.context.role === "admin" || permission.context.role === "superuser";
 	if (!isModerator && comment.status !== "visible") {
 		return apiError("Comment not found", 404);
 	}

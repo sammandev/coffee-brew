@@ -90,7 +90,12 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 		};
 		mockThread = { is_locked: false };
 		mockUpdatedFields = null;
-		mockRequirePermission.mockResolvedValue({ context: { userId: "owner-1", role: "user" } });
+		mockRequirePermission.mockImplementation(async (_resource: string, action: string) => {
+			if (action === "moderate") {
+				return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+			}
+			return { context: { userId: "owner-1", role: "user" } };
+		});
 		mockNotifyMentions.mockResolvedValue(undefined);
 	});
 
@@ -102,6 +107,20 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 		const response = await patch("Updated comment");
 
 		expect(response.status).toBe(401);
+		expect(mockRequirePermission).toHaveBeenCalledTimes(2);
+		expect(mockFrom).not.toHaveBeenCalled();
+	});
+
+	it("returns 403 for a user without forum update or moderate permission", async () => {
+		mockRequirePermission.mockResolvedValue({
+			response: Response.json({ error: "Forbidden" }, { status: 403 }),
+		});
+
+		const response = await patch("Updated comment");
+
+		expect(response.status).toBe(403);
+		expect(mockRequirePermission).toHaveBeenNthCalledWith(1, "forum", "moderate");
+		expect(mockRequirePermission).toHaveBeenNthCalledWith(2, "forum", "update");
 		expect(mockFrom).not.toHaveBeenCalled();
 	});
 
@@ -135,7 +154,12 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 	});
 
 	it("returns 403 when another user tries to edit the comment", async () => {
-		mockRequirePermission.mockResolvedValue({ context: { userId: "user-2", role: "user" } });
+		mockRequirePermission.mockImplementation(async (_resource: string, action: string) => {
+			if (action === "moderate") {
+				return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+			}
+			return { context: { userId: "user-2", role: "user" } };
+		});
 
 		const response = await patch("Updated comment");
 
@@ -154,11 +178,18 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 	});
 
 	it("allows an admin to edit another user's comment", async () => {
-		mockRequirePermission.mockResolvedValue({ context: { userId: "admin-1", role: "admin" } });
+		mockRequirePermission.mockImplementation(async (_resource: string, action: string) => {
+			if (action === "moderate") {
+				return { context: { userId: "admin-1", role: "admin" } };
+			}
+			return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
+		});
 
 		const response = await patch("Updated comment");
 
 		expect(response.status).toBe(200);
+		expect(mockRequirePermission).toHaveBeenCalledTimes(1);
+		expect(mockRequirePermission).toHaveBeenCalledWith("forum", "moderate");
 		expect(mockUpdatedFields).toEqual({ content: "<p>Updated comment</p>" });
 	});
 
