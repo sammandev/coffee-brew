@@ -201,9 +201,9 @@ describe("missingGuideParts", () => {
 		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: 250, stepCount: 3 })).toEqual([]);
 	});
 
-	it("reports amounts when the dose or the water is missing", () => {
-		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: null, stepCount: 3 })).toEqual(["amounts"]);
-		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: 250, stepCount: 3 })).toEqual(["amounts"]);
+	it("names the one amount that is missing", () => {
+		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: null, stepCount: 3 })).toEqual(["water"]);
+		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: 250, stepCount: 3 })).toEqual(["dose"]);
 	});
 
 	it("reports steps when the author wrote none", () => {
@@ -211,6 +211,10 @@ describe("missingGuideParts", () => {
 	});
 
 	it("reports both for a recipe saved before guided brewing", () => {
-		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: null, stepCount: 0 })).toEqual(["amounts", "steps"]);
+		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: null, stepCount: 0 })).toEqual([
+			"dose",
+			"water",
+			"steps",
+		]);
 	});
 });

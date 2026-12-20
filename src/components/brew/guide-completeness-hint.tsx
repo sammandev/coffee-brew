@@ -1,20 +1,31 @@
 import Link from "next/link";
 import type { MissingGuidePart } from "@/lib/brew-guide";
 
-const COPY: Record<"en" | "id", Record<MissingGuidePart | "both" | "action", string>> = {
+const COPY = {
 	en: {
-		amounts: "Add the coffee dose and water amount so brewers get the ratio and the serving scaler.",
-		steps: "Add your own steps. Until then brewers see suggested steps for this method.",
-		both: "Add the dose, the water amount and your steps. Until then brewers only see suggested steps with timing.",
+		lead: "Still missing from your brew guide:",
+		dose: "the coffee dose",
+		water: "the water amount",
+		steps: "your own steps",
+		and: "and",
+		outcome: "Brewers see the ratio and your steps once they are added.",
 		action: "Complete the brew guide",
 	},
 	id: {
-		amounts: "Tambahkan dosis kopi dan jumlah air supaya penyeduh mendapat rasio dan pengatur porsi.",
-		steps: "Tambahkan langkahmu sendiri. Sebelum itu penyeduh melihat langkah saran untuk metode ini.",
-		both: "Tambahkan dosis, jumlah air, dan langkahmu. Sebelum itu penyeduh hanya melihat langkah saran dengan waktu.",
+		lead: "Yang masih kurang dari panduan seduhmu:",
+		dose: "dosis kopi",
+		water: "jumlah air",
+		steps: "langkahmu sendiri",
+		and: "dan",
+		outcome: "Penyeduh melihat rasio dan langkahmu setelah semuanya ditambahkan.",
 		action: "Lengkapi panduan seduh",
 	},
-};
+} as const;
+
+function joinParts(parts: string[], and: string) {
+	if (parts.length < 3) return parts.join(` ${and} `);
+	return `${parts.slice(0, -1).join(", ")} ${and} ${parts[parts.length - 1]}`;
+}
 
 export function GuideCompletenessHint({
 	missing,
@@ -34,7 +45,14 @@ export function GuideCompletenessHint({
 		<div
 			className={`rounded-2xl border border-(--crema)/50 bg-(--crema)/10 px-4 py-3 text-sm text-(--espresso) ${className}`}
 		>
-			<p>{missing.length === 2 ? copy.both : copy[missing[0]]}</p>
+			<p>
+				{copy.lead}{" "}
+				{joinParts(
+					missing.map((part) => copy[part]),
+					copy.and,
+				)}
+				. {copy.outcome}
+			</p>
 			<Link href={editHref} className="mt-1 inline-block font-semibold text-(--accent) underline">
 				{copy.action}
 			</Link>
