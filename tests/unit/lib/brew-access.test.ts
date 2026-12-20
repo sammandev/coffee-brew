@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
+import { canAccessBrew, canReadUnpublishedBrew, shouldReadUnpublishedBrew } from "@/lib/brew-access";
 
 describe("brew unpublished access matrix", () => {
 	it("denies unpublished access for anonymous users", () => {
@@ -30,5 +30,19 @@ describe("brew unpublished access matrix", () => {
 		expect(canAccessBrew("published", null)).toBe(true);
 		expect(canAccessBrew("published", "user")).toBe(true);
 		expect(canAccessBrew("published", "admin")).toBe(true);
+	});
+
+	it("lets a regular user open their own unpublished brews", () => {
+		expect(canAccessBrew("draft", "user", { isOwner: true })).toBe(true);
+		expect(canAccessBrew("hidden", "user", { isOwner: true })).toBe(true);
+	});
+
+	it("keeps another user's unpublished brews closed to regular users", () => {
+		expect(canAccessBrew("draft", "user", { isOwner: false })).toBe(false);
+	});
+
+	it("only reads unpublished rows for signed-in viewers", () => {
+		expect(shouldReadUnpublishedBrew(null)).toBe(false);
+		expect(shouldReadUnpublishedBrew({ userId: "u1", role: "user" })).toBe(true);
 	});
 });

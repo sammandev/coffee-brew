@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { getSessionContext } from "@/lib/auth";
-import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
+import { canAccessBrew, shouldReadUnpublishedBrew } from "@/lib/brew-access";
 import { formatClock, formatMethodLabel, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage, getStatusBadgeProps } from "@/lib/i18n/messages";
@@ -30,11 +30,10 @@ const FlavorRadarChart = dynamic(() =>
 export default async function BrewDetailPage({ params }: { params: Promise<{ id: string }> }) {
 	const [{ id }, { locale }] = await Promise.all([params, getServerI18n()]);
 	const [session, supabase] = await Promise.all([getSessionContext(), createSupabaseServerClient()]);
-	const canReadUnpublished = canReadUnpublishedBrew(session?.role);
-	const detail = await getBrewDetail(id, { includeUnpublished: canReadUnpublished });
+	const detail = await getBrewDetail(id, { includeUnpublished: shouldReadUnpublishedBrew(session) });
 	const { brew, reviews, aggregate, steps: stepRows } = detail;
 
-	if (!brew || !canAccessBrew(brew.status, session?.role)) {
+	if (!brew || !canAccessBrew(brew.status, session?.role, { isOwner: session?.userId === brew.owner_id })) {
 		notFound();
 	}
 	const myReview = session ? (reviews.find((review) => review.reviewer_id === session.userId) ?? null) : null;
