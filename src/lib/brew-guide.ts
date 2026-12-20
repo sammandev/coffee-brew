@@ -34,7 +34,10 @@ const FAMILY_PATTERNS: Array<[MethodFamily, RegExp]> = [
 
 export function resolveMethodFamily(brewMethod: string): MethodFamily {
 	// Stored methods are either labels ("Pour Over") or slugs ("pour_over").
-	const normalized = brewMethod.trim().toLowerCase().replace(/[_-]+/g, " ");
+	const normalized = brewMethod
+		.trim()
+		.toLowerCase()
+		.replace(/[_\p{Pd}]+/gu, " ");
 	for (const [family, pattern] of FAMILY_PATTERNS) {
 		if (pattern.test(normalized)) return family;
 	}
