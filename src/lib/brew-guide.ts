@@ -427,3 +427,18 @@ export function clampScaleFactor(requested: number, coffeeDoseGrams: number | nu
 	);
 	return Math.min(ceiling, Math.max(Math.min(0.1, ceiling), requested));
 }
+
+export type MissingGuidePart = "dose" | "water" | "steps";
+
+/** What an author still has to add before brewers get the ratio and the author's own steps. */
+export function missingGuideParts(recipe: {
+	coffeeDoseGrams: number | null;
+	waterGrams: number | null;
+	stepCount: number;
+}): MissingGuidePart[] {
+	const missing: MissingGuidePart[] = [];
+	if (!recipe.coffeeDoseGrams) missing.push("dose");
+	if (!recipe.waterGrams) missing.push("water");
+	if (recipe.stepCount === 0) missing.push("steps");
+	return missing;
+}

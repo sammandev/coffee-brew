@@ -6,6 +6,7 @@ import {
 	formatMethodLabel,
 	formatRatio,
 	generateFallbackSteps,
+	missingGuideParts,
 	resolveMethodFamily,
 	scaleGrams,
 	scaleRecipe,
@@ -192,5 +193,28 @@ describe("display formatting", () => {
 		expect(formatMethodLabel("cold_brew")).toBe("Cold Brew");
 		expect(formatMethodLabel("V60")).toBe("V60");
 		expect(formatMethodLabel("AeroPress")).toBe("AeroPress");
+	});
+});
+
+describe("missingGuideParts", () => {
+	it("reports nothing when a recipe has amounts and steps", () => {
+		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: 250, stepCount: 3 })).toEqual([]);
+	});
+
+	it("names the one amount that is missing", () => {
+		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: null, stepCount: 3 })).toEqual(["water"]);
+		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: 250, stepCount: 3 })).toEqual(["dose"]);
+	});
+
+	it("reports steps when the author wrote none", () => {
+		expect(missingGuideParts({ coffeeDoseGrams: 15, waterGrams: 250, stepCount: 0 })).toEqual(["steps"]);
+	});
+
+	it("reports both for a recipe saved before guided brewing", () => {
+		expect(missingGuideParts({ coffeeDoseGrams: null, waterGrams: null, stepCount: 0 })).toEqual([
+			"dose",
+			"water",
+			"steps",
+		]);
 	});
 });
