@@ -249,7 +249,7 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 		reviewsReceivedCount = reviewsReceivedCountResult.count ?? 0;
 		starRatingsReceived = (starRatingReceivedResult.data ?? [])
 			.map((row) => Number(row.star_rating))
-			.filter((v) => !isNaN(v) && v > 0);
+			.filter((v) => !Number.isNaN(v) && v > 0);
 	}
 
 	if (!isPrivateForViewer && activeTab === "brews") {
@@ -515,9 +515,7 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 
 	const ratingReceivedCount = reviewsReceivedCount;
 	const ratingReceivedAverage =
-		starRatingsReceived.length > 0
-			? starRatingsReceived.reduce((sum, v) => sum + v, 0) / starRatingsReceived.length
-			: 0;
+		starRatingsReceived.length > 0 ? starRatingsReceived.reduce((sum, v) => sum + v, 0) / starRatingsReceived.length : 0;
 	const { data: targetBadgeRows } = await supabaseAdmin
 		.from("user_badges")
 		.select("user_id, badge_definitions(label_en, label_id, min_points)")

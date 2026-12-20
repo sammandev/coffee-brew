@@ -13,7 +13,7 @@ export function ForumBreadcrumbs({ items }: ForumBreadcrumbsProps) {
 	return (
 		<nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-(--muted)">
 			{items.map((item, index) => (
-				<span key={`${item.label}-${index}`} className="inline-flex items-center gap-1.5">
+				<span key={`${item.href ?? "current"}:${item.label}`} className="inline-flex items-center gap-1.5">
 					{item.href ? (
 						<Link href={item.href} className="transition hover:text-(--espresso) hover:underline">
 							{item.label}

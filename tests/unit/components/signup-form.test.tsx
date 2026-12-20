@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { vi } from "vitest";
 import { SignupForm } from "@/components/forms/signup-form";
 
+const PREPARED_CALLBACK_URL = "https://app.test/api/auth/callback?state=prepared";
 const mockRefresh = vi.fn();
 const mockPush = vi.fn();
 const mockSignUp = vi.fn();
@@ -45,6 +46,14 @@ describe("SignupForm", () => {
 		mockPush.mockReset();
 		mockSignUp.mockReset();
 		mockSignInWithOAuth.mockReset();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => Response.json({ callbackUrl: PREPARED_CALLBACK_URL })),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
 	});
 
 	it("renders Google OAuth button inside the same signup form card", () => {
@@ -67,6 +76,7 @@ describe("SignupForm", () => {
 			expect(mockSignInWithOAuth).toHaveBeenCalledWith(
 				expect.objectContaining({
 					provider: "google",
+					options: { redirectTo: PREPARED_CALLBACK_URL },
 				}),
 			);
 		});
