@@ -23,7 +23,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
+      current: ${{ steps.tip.outputs.current }}
     steps:
+      # A CI rerun on an older commit must not replace a newer production release.
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          MAIN_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ -z "$CI_SHA" ] || [ "$CI_SHA" = "$MAIN_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CI ran on $CI_SHA but main is at $MAIN_SHA; skipping deploy."
+          fi
       - id: check
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -55,7 +69,8 @@ jobs:
             github.ref == 'refs/heads/main'
           )
         ) &&
-        needs.secrets.outputs.ready == 'true'
+        needs.secrets.outputs.ready == 'true' &&
+        needs.secrets.outputs.current == 'true'
       }}
 
     env:
