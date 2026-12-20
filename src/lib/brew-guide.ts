@@ -190,8 +190,14 @@ const TEMPLATES: Record<MethodFamily, StepTemplate[]> = {
 			kind: "wait",
 			time: 0.99,
 			water: 0,
-			en: ["Steep", "Cover and leave in the fridge. You can close this screen; filter the coffee when the time is up."],
-			id: ["Rendam", "Tutup dan simpan di kulkas. Layar ini boleh ditutup; saring kopi saat waktunya habis."],
+			en: [
+				"Steep",
+				"Cover and leave in the fridge. Keep this page open to keep the timer, then filter the coffee when the time is up.",
+			],
+			id: [
+				"Rendam",
+				"Tutup dan simpan di kulkas. Biarkan halaman ini terbuka agar timer tetap jalan, lalu saring kopi saat waktunya habis.",
+			],
 		},
 	],
 	moka_pot: [
