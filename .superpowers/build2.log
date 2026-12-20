@@ -1,0 +1,170 @@
+
+> coffee-brew@0.1.0 build /home/ubuntu/repos/coffee-brew
+> next build
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 57ms
+Warning: Custom Cache-Control headers detected for the following routes:
+  - /_next/static/:path*
+
+Setting a custom Cache-Control header can break Next.js development behavior.
+- Experiments (use with caution):
+  ✓ authInterrupts
+  · optimizePackageImports
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.4s
+  Running TypeScript ...
+  Finished TypeScript in 1469ms ...
+  Collecting page data using 7 workers ...
+⚠ The Edge Runtime is deprecated. You can use the "nodejs" runtime instead. Learn more: https://nextjs.org/docs/messages/edge-runtime-deprecated
+⚠ Using edge runtime on a page currently disables static generation for that page
+  Generating static pages using 7 workers (0/84) ...
+  Generating static pages using 7 workers (21/84) 
+  Generating static pages using 7 workers (42/84) 
+  Generating static pages using 7 workers (63/84) 
+✓ Generating static pages using 7 workers (84/84) in 12.3s
+  Finalizing page optimization ...
+
+Route (app)                                    Revalidate  Expire
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /401
+├ ƒ /403
+├ ƒ /404
+├ ƒ /500
+├ ƒ /503
+├ ƒ /about
+├ ƒ /api/admin/blog
+├ ƒ /api/admin/blog/[id]
+├ ƒ /api/admin/blog/image
+├ ƒ /api/admin/blog/media
+├ ƒ /api/admin/faq
+├ ƒ /api/admin/forum/badges
+├ ƒ /api/admin/forum/categories
+├ ƒ /api/admin/forum/reports
+├ ƒ /api/admin/forum/reports/[id]
+├ ƒ /api/admin/forum/subforums
+├ ƒ /api/admin/forum/threads/[id]/lock
+├ ƒ /api/admin/forum/threads/[id]/move
+├ ƒ /api/admin/forum/threads/[id]/pin
+├ ƒ /api/admin/forum/threads/merge
+├ ƒ /api/admin/landing/sections
+├ ƒ /api/admin/messages/reports
+├ ƒ /api/admin/messages/reports/[id]
+├ ƒ /api/admin/messages/reports/[id]/context
+├ ƒ /api/admin/moderation/delete
+├ ƒ /api/admin/moderation/hide
+├ ƒ /api/auth/callback
+├ ƒ /api/auth/prepare-callback
+├ ƒ /api/auth/signout
+├ ƒ /api/blog/reactions
+├ ƒ /api/blog/reactions/[postKey]
+├ ƒ /api/brews
+├ ƒ /api/brews/[id]
+├ ƒ /api/brews/collections/share
+├ ƒ /api/brews/collections/share/[token]
+├ ƒ /api/brews/collections/share/rotate
+├ ƒ /api/brews/compare
+├ ƒ /api/brews/history
+├ ƒ /api/brews/image
+├ ƒ /api/brews/wishlist
+├ ƒ /api/brews/wishlist/[brewId]
+├ ƒ /api/catalog
+├ ƒ /api/faq
+├ ƒ /api/forum/categories
+├ ƒ /api/forum/drafts
+├ ƒ /api/forum/drafts/[id]
+├ ƒ /api/forum/media
+├ ƒ /api/forum/mentions/search
+├ ƒ /api/forum/polls/[id]
+├ ƒ /api/forum/polls/[id]/vote
+├ ƒ /api/forum/reactions
+├ ƒ /api/forum/reports
+├ ƒ /api/forum/subforums
+├ ƒ /api/forum/threads
+├ ƒ /api/forum/threads/[id]
+├ ƒ /api/forum/threads/[id]/comments
+├ ƒ /api/forum/threads/[id]/poll
+├ ƒ /api/health
+├ ƒ /api/landing
+├ ƒ /api/messages/blocks
+├ ƒ /api/messages/blocks/[userId]
+├ ƒ /api/messages/conversations
+├ ƒ /api/messages/conversations/[id]/archive
+├ ƒ /api/messages/conversations/[id]/messages
+├ ƒ /api/messages/conversations/[id]/read
+├ ƒ /api/messages/media
+├ ƒ /api/messages/messages/[id]
+├ ƒ /api/messages/reports
+├ ƒ /api/messages/unread-count
+├ ƒ /api/newsletter/subscribe
+├ ƒ /api/newsletter/unsubscribe
+├ ƒ /api/notifications
+├ ƒ /api/notifications/[id]
+├ ƒ /api/notifications/[id]/archive
+├ ƒ /api/notifications/[id]/read
+├ ƒ /api/notifications/[id]/unarchive
+├ ƒ /api/notifications/read-all
+├ ƒ /api/presence/touch
+├ ƒ /api/profile
+├ ƒ /api/profile/account
+├ ƒ /api/profile/avatar
+├ ƒ /api/reviews/[brewId]
+├ ƒ /api/superuser/rbac
+├ ƒ /api/superuser/settings
+├ ƒ /api/superuser/settings/tab-icon
+├ ƒ /api/superuser/users
+├ ƒ /api/superuser/users/[id]
+├ ƒ /api/superuser/users/[id]/block
+├ ƒ /api/superuser/users/[id]/disable
+├ ƒ /api/superuser/users/[id]/role
+├ ƒ /api/superuser/users/[id]/verify
+├ ƒ /blog
+├ ƒ /blog/[slug]
+├ ƒ /brew/[id]
+├ ƒ /catalog
+├ ƒ /catalog/compare
+├ ƒ /collections/share/[token]
+├ ƒ /contact
+├ ƒ /dashboard
+├ ƒ /dashboard/badges
+├ ƒ /dashboard/blog
+├ ƒ /dashboard/blog/[id]/edit
+├ ƒ /dashboard/brews
+├ ƒ /dashboard/brews/[id]/edit
+├ ƒ /dashboard/brews/new
+├ ƒ /dashboard/collections
+├ ƒ /dashboard/faq
+├ ƒ /dashboard/forum
+├ ƒ /dashboard/landing
+├ ƒ /dashboard/moderation
+├ ƒ /dashboard/moderation/reports
+├ ƒ /dashboard/profile
+├ ƒ /dashboard/rbac
+├ ƒ /dashboard/settings
+├ ƒ /dashboard/users
+├ ƒ /forum
+├ ƒ /forum/[threadId]
+├ ƒ /forum/f/[subforumSlug]
+├ ƒ /login
+├ ƒ /me
+├ ƒ /me/brews/[id]/edit
+├ ƒ /me/brews/new
+├ ƒ /me/collections
+├ ƒ /me/profile
+├ ƒ /messages
+├ ƒ /messages/[conversationId]
+├ ○ /robots.txt
+├ ƒ /session/resolve
+├ ƒ /signup
+├ ƒ /sitemap
+├ ○ /sitemap.xml                                       2m      1y
+└ ƒ /users/[userId]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
