@@ -10,27 +10,22 @@ export async function loadBrewSteps(supabase: SupabaseClient, brewId: string): P
 		.select(BREW_STEP_COLUMNS)
 		.eq("brew_id", brewId)
 		.order("position", { ascending: true });
-	// A missing table (migration not applied yet) falls back to generated steps.
-	if (error) return [];
+	// An empty list here would look like "no steps" to the edit form, which would then save over the real ones.
+	if (error) throw new Error(`Could not load brew steps: ${error.message}`);
 	return (data ?? []) as BrewStepRow[];
 }
 
-/** Replaces every stored step of a brew. Row level security limits this to the owner and moderators. */
+/** Replaces every stored step of a brew in one transaction. Row level security limits this to the owner and moderators. */
 export async function replaceBrewSteps(supabase: SupabaseClient, brewId: string, steps: BrewSchemaInput["steps"]) {
-	const removed = await supabase.from("brew_steps").delete().eq("brew_id", brewId);
-	if (removed.error) return removed.error;
-	if (steps.length === 0) return null;
-
-	const { error } = await supabase.from("brew_steps").insert(
-		steps.map((step, position) => ({
-			brew_id: brewId,
-			position,
+	const { error } = await supabase.rpc("replace_brew_steps", {
+		p_brew_id: brewId,
+		p_steps: steps.map((step) => ({
 			kind: step.kind,
 			title: step.title,
-			instruction: step.instruction || null,
+			instruction: step.instruction,
 			duration_seconds: step.durationSeconds,
 			water_grams: step.waterGrams ?? null,
 		})),
-	);
+	});
 	return error;
 }

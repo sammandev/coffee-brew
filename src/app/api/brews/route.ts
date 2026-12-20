@@ -175,7 +175,9 @@ export async function POST(request: Request) {
 	if (data && parsed.data.steps.length > 0) {
 		const stepsError = await replaceBrewSteps(supabase, data.id, parsed.data.steps);
 		if (stepsError) {
-			return apiError("Brew saved, but its steps could not be saved", 500, stepsError.message);
+			// Remove the half-saved recipe so a retry does not create a second one.
+			await supabase.from("brews").delete().eq("id", data.id);
+			return apiError("Could not create brew", 500, stepsError.message);
 		}
 	}
 
