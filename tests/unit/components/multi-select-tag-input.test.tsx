@@ -70,6 +70,19 @@ describe("TagInput", () => {
 		expect(screen.getByText("espresso")).toBeInTheDocument();
 	});
 
+	it.each([{ isComposing: true }, { keyCode: 229 }])("does not commit Enter during IME composition", (options) => {
+		render(<ControlledTagInput />);
+		const input = screen.getByRole("textbox");
+
+		fireEvent.change(input, { target: { value: "にほん" } });
+		const enterEvent = createEvent.keyDown(input, { key: "Enter", ...options });
+		fireEvent(input, enterEvent);
+
+		expect(enterEvent.defaultPrevented).toBe(false);
+		expect(input).toHaveValue("にほん");
+		expect(screen.queryByText("にほん")).not.toBeInTheDocument();
+	});
+
 	it("adds a tag on comma", () => {
 		render(<ControlledTagInput />);
 		const input = screen.getByRole("textbox");
