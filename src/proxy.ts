@@ -75,6 +75,10 @@ export async function proxy(request: NextRequest) {
 	}
 
 	const { pathname } = request.nextUrl;
+	if (pathname === "/sw.js" || pathname === "/manifest.webmanifest" || pathname.startsWith("/icons/")) {
+		return NextResponse.next({ request });
+	}
+
 	if (!isStaticPath(pathname)) {
 		const rule = EDGE_RATE_LIMIT_RULES_BY_KEY.get(`${request.method}:${pathname}`);
 		if (rule) {

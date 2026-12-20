@@ -1,8 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import { UserProfileMenu } from "@/components/layout/user-profile-menu";
 
 let mockedPathname = "/";
+const { mockPostToServiceWorker } = vi.hoisted(() => ({
+	mockPostToServiceWorker: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
 	usePathname: () => mockedPathname,
@@ -16,9 +19,14 @@ vi.mock("next/image", () => ({
 	default: () => <span data-testid="next-image-mock" />,
 }));
 
+vi.mock("@/lib/offline-recipes", () => ({
+	postToServiceWorker: mockPostToServiceWorker,
+}));
+
 describe("UserProfileMenu", () => {
 	beforeEach(() => {
 		mockedPathname = "/";
+		mockPostToServiceWorker.mockReset();
 	});
 
 	it("uses compact rounded rectangle trigger style", () => {
@@ -103,5 +111,31 @@ describe("UserProfileMenu", () => {
 		);
 
 		expect(screen.queryByText("John Doe")).not.toBeInTheDocument();
+	});
+
+	it("clears offline data only after sign-out succeeds", async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: false });
+		vi.stubGlobal("fetch", fetchMock);
+		render(
+			<UserProfileMenu
+				avatarUrl={null}
+				displayName="John Doe"
+				email="john@example.com"
+				accountRole="user"
+				labels={{ dashboard: "Dashboard", profileSettings: "Profile Settings", signOut: "Sign Out" }}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: /John/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/signout", { method: "POST" }));
+		expect(mockPostToServiceWorker).not.toHaveBeenCalled();
+
+		fetchMock.mockResolvedValue({ ok: true });
+		fireEvent.click(screen.getByRole("button", { name: /John/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+		await waitFor(() => {
+			expect(mockPostToServiceWorker).toHaveBeenCalledWith({ type: "clear-user-data" });
+		});
 	});
 });

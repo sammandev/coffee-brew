@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ONE_TAP_ERROR_KEY, ONE_TAP_STATUS_KEY } from "@/lib/auth-diagnostics";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 const GOOGLE_ONE_TAP_SCRIPT_ID = "google-one-tap-client";
@@ -179,6 +180,7 @@ export function GoogleOneTap({
 					}
 					setOneTapError(null);
 
+					void postToServiceWorker({ type: "clear-user-data" });
 					router.push(resolveSessionPath(redirectPath));
 					router.refresh();
 				},

@@ -3,6 +3,18 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { AUTH_CALLBACK_NONCE_COOKIE, isAllowedOtpType, normalizeAuthCallbackNextPath } from "@/lib/auth-callback";
 import { clientEnv } from "@/lib/config/client";
+import { OFFLINE_DATA_CLEAR_COOKIE } from "@/lib/offline-auth-cookie";
+
+function redirectAfterAuthentication(origin: string, path: string) {
+	const response = NextResponse.redirect(`${origin}${path}`);
+	response.cookies.set(OFFLINE_DATA_CLEAR_COOKIE, "1", {
+		path: "/",
+		maxAge: 60,
+		sameSite: "lax",
+		secure: process.env.NODE_ENV === "production",
+	});
+	return response;
+}
 
 export async function GET(request: Request) {
 	const { searchParams, origin } = new URL(request.url);
@@ -57,7 +69,7 @@ export async function GET(request: Request) {
 	if (code) {
 		const { error } = await supabase.auth.exchangeCodeForSession(code);
 		if (!error) {
-			return NextResponse.redirect(`${origin}${safePath}`);
+			return redirectAfterAuthentication(origin, safePath);
 		}
 		// Code was present but exchange failed (expired, replayed, etc.).
 		// Do NOT fall through to the OTP path, fail immediately.
@@ -71,7 +83,7 @@ export async function GET(request: Request) {
 			type,
 		});
 		if (!error) {
-			return NextResponse.redirect(`${origin}${safePath}`);
+			return redirectAfterAuthentication(origin, safePath);
 		}
 	}
 

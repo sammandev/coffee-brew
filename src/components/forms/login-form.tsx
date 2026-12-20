@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { getPreparedAuthCallbackUrl } from "@/lib/auth-callback-client";
 import { MAGIC_LINK_COOLDOWN_KEY } from "@/lib/auth-diagnostics";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type LoginMode = "password" | "magic";
@@ -156,6 +157,7 @@ export function LoginForm({ enableGoogleLogin = true, enableMagicLinkLogin = tru
 				return;
 			}
 
+			void postToServiceWorker({ type: "clear-user-data" });
 			router.push(buildResolvePath(redirectPath));
 			router.refresh();
 			return;

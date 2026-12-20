@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -110,9 +111,13 @@ export function UserProfileMenu({
 		if (isSigningOut) return;
 		setIsSigningOut(true);
 
-		await fetch("/api/auth/signout", {
+		const response = await fetch("/api/auth/signout", {
 			method: "POST",
 		}).catch(() => null);
+
+		if (response?.ok) {
+			void postToServiceWorker({ type: "clear-user-data" });
+		}
 
 		setOpen(false);
 		setIsSigningOut(false);

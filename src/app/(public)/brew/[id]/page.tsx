@@ -9,6 +9,7 @@ import { MethodRecommendationChips } from "@/components/brew/method-recommendati
 import { RecentReviewsSection } from "@/components/brew/recent-reviews-section";
 import { WishlistToggleButton } from "@/components/brew/wishlist-toggle-button";
 import { ReviewForm } from "@/components/forms/review-form";
+import { SaveOfflineButton } from "@/components/pwa/save-offline-button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
@@ -316,6 +317,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 				yieldServings={toPositiveNumber(brew.yield_servings)}
 				storedSteps={toBrewSteps(stepRows)}
 				locale={locale}
+				offlineAction={isPublished ? <SaveOfflineButton brewId={brew.id} brewName={brew.name} locale={locale} /> : null}
 			/>
 
 			{/* Recipe + Rating cards */}

@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import Script from "next/script";
 import { AppPreferencesProvider } from "@/components/providers/app-preferences-provider";
+import { ClearOfflineDataOnAuth } from "@/components/pwa/clear-offline-data-on-auth";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { getServerPreferences } from "@/lib/i18n/server";
 import { getSiteSettings } from "@/lib/site-settings";
 import { resolveTabIconUrl } from "@/lib/tab-icons";
@@ -28,13 +30,29 @@ export async function generateMetadata(): Promise<Metadata> {
 			template: `%s | ${baseTitle}`,
 		},
 		description: "Coffee brew recipes, catalog, community, and reviews.",
+		manifest: "/manifest.webmanifest",
 		icons: {
 			icon: tabIconUrl,
 			shortcut: tabIconUrl,
-			apple: tabIconUrl,
+			apple: [
+				{
+					url: "/icons/apple-touch-icon.png",
+					sizes: "180x180",
+					type: "image/png",
+				},
+			],
+		},
+		appleWebApp: {
+			capable: true,
+			title: "Coffee Brew",
+			statusBarStyle: "default",
 		},
 	};
 }
+
+export const viewport: Viewport = {
+	themeColor: "#33211a",
+};
 
 function getThemeBootstrapScript() {
 	return `
@@ -66,6 +84,8 @@ export default async function RootLayout({
 				<Script id="theme-bootstrap" strategy="beforeInteractive">
 					{getThemeBootstrapScript()}
 				</Script>
+				<ServiceWorkerRegister />
+				<ClearOfflineDataOnAuth />
 				<AppPreferencesProvider initialLocale={locale} initialThemePreference={themePreference}>
 					{children}
 				</AppPreferencesProvider>

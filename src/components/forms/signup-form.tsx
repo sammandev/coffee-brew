@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { getPreparedAuthCallbackUrl } from "@/lib/auth-callback-client";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 interface SignupFormProps {
@@ -62,7 +63,7 @@ export function SignupForm({ enableGoogleLogin = true }: SignupFormProps) {
 		}
 
 		const supabase = createSupabaseBrowserClient();
-		const { error: signUpError } = await supabase.auth.signUp({
+		const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
 			email: normalizedEmail,
 			password,
 			options: {
@@ -77,6 +78,10 @@ export function SignupForm({ enableGoogleLogin = true }: SignupFormProps) {
 		if (signUpError) {
 			setError(signUpError.message);
 			return;
+		}
+
+		if (signUpData?.session) {
+			void postToServiceWorker({ type: "clear-user-data" });
 		}
 
 		if (newsletterOptIn) {

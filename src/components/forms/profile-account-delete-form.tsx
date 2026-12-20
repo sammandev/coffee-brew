@@ -9,6 +9,7 @@ import { DeleteModal } from "@/components/ui/delete-modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import type { Role } from "@/lib/types";
 
 interface ProfileAccountDeleteFormProps {
@@ -52,7 +53,10 @@ export function ProfileAccountDeleteForm({ accountRole, email }: ProfileAccountD
 			return;
 		}
 
-		await fetch("/api/auth/signout", { method: "POST" }).catch(() => null);
+		const signOutResponse = await fetch("/api/auth/signout", { method: "POST" }).catch(() => null);
+		if (signOutResponse?.ok) {
+			void postToServiceWorker({ type: "clear-user-data" });
+		}
 		setConfirmOpen(false);
 		router.push("/login?reason=account_deleted");
 		router.refresh();

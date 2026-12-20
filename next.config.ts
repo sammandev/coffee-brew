@@ -69,6 +69,13 @@ const nextConfig: NextConfig = {
 				source: "/sitemap.xml",
 				headers: [{ key: "Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" }],
 			},
+			{
+				source: "/sw.js",
+				headers: [
+					{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+					{ key: "Service-Worker-Allowed", value: "/" },
+				],
+			},
 		];
 	},
 };
