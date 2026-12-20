@@ -211,6 +211,7 @@ export default async function LandingPage() {
 						"One step on screen, a large countdown, the running water total and a sound cue at each change.",
 					],
 				];
+	const firstHeroId = landingSections.find((section) => section.section_type === "hero")?.id ?? null;
 	const howItWorks = (
 		<section id="how-it-works" className="scroll-mt-24">
 			<div className="flex flex-wrap items-end justify-between gap-4">
@@ -276,10 +277,10 @@ export default async function LandingPage() {
 						eagerImage={prioritizedImageSectionIds.includes(section.id)}
 						reverse={imageSectionIds.indexOf(section.id) % 2 === 1}
 					/>
-					{section.section_type === "hero" ? <div className="mt-12 sm:mt-16">{howItWorks}</div> : null}
+					{section.id === firstHeroId ? <div className="mt-12 sm:mt-16">{howItWorks}</div> : null}
 				</div>
 			))}
-			{landingSections.some((section) => section.section_type === "hero") ? null : howItWorks}
+			{firstHeroId ? null : howItWorks}
 
 			{/* Why Coffee Brew Lab */}
 			<section
