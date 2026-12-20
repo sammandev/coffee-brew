@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BrewMode } from "@/components/brew/brew-mode";
 import { getSessionContext } from "@/lib/auth";
 import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
-import { generateFallbackSteps, scaleRecipe, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
+import { clampScaleFactor, generateFallbackSteps, scaleRecipe, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getBrewDetail } from "@/lib/queries";
 
@@ -31,9 +31,9 @@ export default async function BrewGuidePage({
 	}
 
 	const requested = Number(Array.isArray(x) ? x[0] : x);
-	const factor = Number.isFinite(requested) && requested > 0 ? Math.min(20, Math.max(0.1, requested)) : 1;
 	const coffeeDoseGrams = toPositiveNumber(brew.coffee_dose_grams);
 	const waterGrams = toPositiveNumber(brew.water_grams);
+	const factor = clampScaleFactor(requested, coffeeDoseGrams, waterGrams);
 	const stored = toBrewSteps(stepRows);
 	const recipe = scaleRecipe(
 		{

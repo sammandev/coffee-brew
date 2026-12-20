@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildTimeline,
+	clampScaleFactor,
 	formatClock,
 	formatRatio,
 	generateFallbackSteps,
@@ -159,5 +160,19 @@ describe("formatClock", () => {
 		});
 		expect(steps[0].waterGrams).toBe(150);
 		expect(steps.slice(1).every((step) => step.waterGrams === null)).toBe(true);
+	});
+});
+
+describe("clampScaleFactor", () => {
+	it("keeps the exact factor inside the supported range", () => {
+		expect(clampScaleFactor(17 / 15, 15, 250)).toBe(17 / 15);
+		expect(clampScaleFactor(50, 15, 250)).toBe(20);
+		expect(clampScaleFactor(0.01, 15, 250)).toBe(0.1);
+		expect(clampScaleFactor(Number.NaN, 15, 250)).toBe(1);
+	});
+
+	it("stops where the scaled batch could no longer be logged", () => {
+		expect(clampScaleFactor(20, 2000, 20000) * 2000).toBeLessThanOrEqual(9999);
+		expect(clampScaleFactor(20, 100, 20000) * 20000).toBeLessThanOrEqual(99999);
 	});
 });

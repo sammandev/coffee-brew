@@ -152,6 +152,16 @@ describe("guided brewing fields", () => {
 });
 
 describe("brewSessionSchema", () => {
+	it("accepts a batch scaled beyond the recipe's own limits", () => {
+		const result = brewSessionSchema.safeParse({
+			brewId: "3f0e3c0a-5b1d-4b7e-9d53-6a1f0c2b7a11",
+			coffeeDoseGrams: 4000,
+			waterGrams: 60000,
+			durationSeconds: 240,
+		});
+		expect(result.success).toBe(true);
+	});
+
 	it("accepts a finished brew with an optional rating", () => {
 		const result = brewSessionSchema.safeParse({
 			brewId: "3e0c8a2e-6f0e-4a57-9d3b-0f9f1e7f2a11",

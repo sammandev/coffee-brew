@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import {
 	type BrewStep,
 	buildTimeline,
+	clampScaleFactor,
 	formatClock,
 	formatGrams,
 	formatRatio,
@@ -58,7 +59,7 @@ export function BrewGuidePanel({
 		setCustomDose(value);
 		const dose = Number(value);
 		if (coffeeDoseGrams && Number.isFinite(dose) && dose > 0) {
-			setFactor(Math.min(20, Math.max(0.1, dose / coffeeDoseGrams)));
+			setFactor(clampScaleFactor(dose / coffeeDoseGrams, coffeeDoseGrams, waterGrams));
 		}
 	}
 
@@ -83,7 +84,7 @@ export function BrewGuidePanel({
 					) : null}
 				</div>
 				<Link
-					href={`/brew/${brewId}/guide${factor === 1 ? "" : `?x=${Math.round(factor * 1000) / 1000}`}`}
+					href={`/brew/${brewId}/guide${factor === 1 ? "" : `?x=${factor}`}`}
 					className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--espresso) px-6 text-base font-semibold text-(--surface-elevated) transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 sm:w-auto"
 				>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">

@@ -397,3 +397,18 @@ export function toPositiveNumber(value: unknown): number | null {
 	const parsed = value === null || value === undefined || value === "" ? Number.NaN : Number(value);
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
+
+/** Largest dose and water the brew log columns can store. */
+export const MAX_LOGGED_DOSE_GRAMS = 9999;
+export const MAX_LOGGED_WATER_GRAMS = 99999;
+
+/** Keeps a requested scale between 0.1x and 20x, and inside what a finished batch can be logged with. */
+export function clampScaleFactor(requested: number, coffeeDoseGrams: number | null, waterGrams: number | null) {
+	if (!Number.isFinite(requested) || requested <= 0) return 1;
+	const ceiling = Math.min(
+		20,
+		coffeeDoseGrams ? MAX_LOGGED_DOSE_GRAMS / coffeeDoseGrams : 20,
+		waterGrams ? MAX_LOGGED_WATER_GRAMS / waterGrams : 20,
+	);
+	return Math.min(ceiling, Math.max(Math.min(0.1, ceiling), requested));
+}

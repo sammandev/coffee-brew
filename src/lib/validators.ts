@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BREW_STEP_KINDS } from "@/lib/brew-guide";
+import { BREW_STEP_KINDS, MAX_LOGGED_DOSE_GRAMS, MAX_LOGGED_WATER_GRAMS } from "@/lib/brew-guide";
 import { FORUM_REACTION_TYPES, FORUM_THREAD_SORT_VALUES } from "@/lib/constants";
 
 export const brewStepSchema = z.object({
@@ -12,8 +12,9 @@ export const brewStepSchema = z.object({
 
 export const brewSessionSchema = z.object({
 	brewId: z.string().uuid(),
-	coffeeDoseGrams: z.number().positive().max(2000).nullable().optional(),
-	waterGrams: z.number().positive().max(20000).nullable().optional(),
+	// Scaled batches can exceed a recipe's own limits, so these follow the column capacity.
+	coffeeDoseGrams: z.number().positive().max(MAX_LOGGED_DOSE_GRAMS).nullable().optional(),
+	waterGrams: z.number().positive().max(MAX_LOGGED_WATER_GRAMS).nullable().optional(),
 	durationSeconds: z.number().int().min(0).max(172800),
 	rating: z.number().int().min(1).max(5).nullable().optional(),
 	notes: z.string().trim().max(2000).optional(),
