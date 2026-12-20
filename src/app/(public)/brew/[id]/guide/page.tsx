@@ -68,6 +68,7 @@ export default async function BrewGuidePage({
 			steps={recipe.steps}
 			locale={locale}
 			isSignedIn={Boolean(session)}
+			guidePath={`/brew/${brew.id}/guide${factor === 1 ? "" : `?x=${factor}`}`}
 		/>
 	);
 }

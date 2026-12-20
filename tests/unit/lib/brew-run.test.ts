@@ -102,4 +102,9 @@ describe("brewRunReducer", () => {
 
 		expect(state).toEqual(initialBrewRun);
 	});
+
+	it("restores a finished run on its completion screen", () => {
+		const restored = brewRunReducer(initialBrewRun, { type: "restore", totalElapsedMs: 95_000 }, steps);
+		expect(restored).toMatchObject({ done: true, running: false, totalElapsedMs: 95_000, completedSteps: 0 });
+	});
 });

@@ -18,6 +18,8 @@ interface BrewModeProps {
 	steps: BrewStep[];
 	locale: "en" | "id";
 	isSignedIn: boolean;
+	/** This page with its scale, used to return here after signing in. */
+	guidePath: string;
 }
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -85,6 +87,8 @@ function useScreenWakeLock(active: boolean) {
 	}, [active]);
 }
 
+const FINISHED_RUN_KEY = "coffee-brew.finished-run";
+
 export function BrewMode({
 	brewId,
 	brewName,
@@ -95,6 +99,7 @@ export function BrewMode({
 	steps,
 	locale,
 	isSignedIn,
+	guidePath,
 }: BrewModeProps) {
 	const copy = getBrewGuideCopy(locale);
 	const router = useRouter();
@@ -112,6 +117,22 @@ export function BrewMode({
 	const inProgress = started && !state.done;
 
 	useScreenWakeLock(!state.done);
+
+	// A guest who finished a brew and then signed in comes back here to log that run.
+	useEffect(() => {
+		try {
+			const raw = window.sessionStorage.getItem(FINISHED_RUN_KEY);
+			if (!raw) return;
+			const saved = JSON.parse(raw) as { guidePath?: unknown; totalElapsedMs?: unknown };
+			if (saved.guidePath !== guidePath) return;
+			window.sessionStorage.removeItem(FINISHED_RUN_KEY);
+			if (typeof saved.totalElapsedMs === "number" && Number.isFinite(saved.totalElapsedMs)) {
+				dispatch({ type: "restore", totalElapsedMs: saved.totalElapsedMs });
+			}
+		} catch {
+			// Unreadable storage: start a fresh run.
+		}
+	}, [guidePath]);
 
 	useEffect(() => {
 		if (!state.running) return;
@@ -271,7 +292,17 @@ export function BrewMode({
 						)
 					) : (
 						<Link
-							href={`/login?next=${encodeURIComponent(`/brew/${brewId}`)}`}
+							href={`/login?next=${encodeURIComponent(guidePath)}`}
+							onClick={() => {
+								try {
+									window.sessionStorage.setItem(
+										FINISHED_RUN_KEY,
+										JSON.stringify({ guidePath, totalElapsedMs: state.totalElapsedMs }),
+									);
+								} catch {
+									// Storage unavailable: signing in still works, the run just cannot be carried over.
+								}
+							}}
 							className="rounded-2xl border px-4 py-3 text-center font-medium text-(--accent) hover:bg-(--sand)/15"
 						>
 							{copy.loginToSave}

@@ -17,7 +17,9 @@ export type BrewRunAction =
 	| { type: "tick"; ms: number }
 	| { type: "next" }
 	| { type: "back" }
-	| { type: "restart" };
+	| { type: "restart" }
+	/** Reopens the completion screen of a run finished before signing in. */
+	| { type: "restore"; totalElapsedMs: number };
 
 export const initialBrewRun: BrewRunState = {
 	stepIndex: 0,
@@ -43,6 +45,14 @@ function enterStep(state: BrewRunState, stepIndex: number, steps: BrewStep[], ke
 
 export function brewRunReducer(state: BrewRunState, action: BrewRunAction, steps: BrewStep[]): BrewRunState {
 	if (action.type === "restart") return initialBrewRun;
+	if (action.type === "restore") {
+		return {
+			...initialBrewRun,
+			stepIndex: Math.max(0, steps.length - 1),
+			done: true,
+			totalElapsedMs: Math.max(0, action.totalElapsedMs),
+		};
+	}
 	if (state.done || steps.length === 0) return state;
 
 	switch (action.type) {
