@@ -2,6 +2,7 @@ import { apiError, apiOk } from "@/lib/api";
 import { revalidatePublicCache } from "@/lib/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { notifyMentions } from "@/lib/forum-mentions";
+import { isSuspiciousForumContent } from "@/lib/forum-spam";
 import { requirePermission } from "@/lib/guards";
 import { sanitizeForStorage, validatePlainTextLength } from "@/lib/rich-text";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 	const supabase = await createSupabaseServerClient();
 	const { data: comment } = await supabase
 		.from("forum_comments")
-		.select("id, thread_id, author_id, status")
+		.select("id, thread_id, author_id, status, parent_comment_id")
 		.eq("id", commentId)
 		.maybeSingle();
 	if (!comment) {
@@ -89,6 +90,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 			linkPath: `/forum/${comment.thread_id}#comment-${comment.id}`,
 			metadata: { thread_id: comment.thread_id, comment_id: comment.id, updated: true },
 		});
+		if (isSuspiciousForumContent(parsed.data.content)) {
+			await supabase.from("forum_reports").insert({
+				reporter_id: permission.context.userId,
+				target_type: comment.parent_comment_id ? "reply" : "comment",
+				target_id: comment.id,
+				reason: "Automatic spam review",
+				detail: "System detected suspicious link pattern in edited comment content.",
+				status: "open",
+				metadata: { auto_flagged: true, thread_id: comment.thread_id, edited: true },
+			});
+		}
 	} catch (sideEffectError) {
 		console.error("[forum:comments] post-update mention notification failed:", sideEffectError);
 	}

@@ -4,6 +4,7 @@ import { PATCH } from "@/app/api/forum/comments/[commentId]/route";
 const mockRequirePermission = vi.fn();
 const mockNotifyMentions = vi.fn();
 const mockRevalidatePublicCache = vi.fn();
+const mockIsSuspiciousForumContent = vi.fn();
 let mockComment: {
 	id: string;
 	thread_id: string;
@@ -16,10 +17,12 @@ let mockComment: {
 } | null;
 let mockThread: { is_locked: boolean } | null;
 let mockUpdatedFields: Record<string, unknown> | null;
+let mockInsertedReports: Record<string, unknown>[];
 
 const mockFrom = vi.fn((table: string) => {
 	const query = {
 		select: vi.fn(),
+		insert: vi.fn(),
 		update: vi.fn(),
 		eq: vi.fn(),
 		maybeSingle: vi.fn(),
@@ -30,6 +33,10 @@ const mockFrom = vi.fn((table: string) => {
 	query.update.mockImplementation((fields: Record<string, unknown>) => {
 		mockUpdatedFields = fields;
 		return query;
+	});
+	query.insert.mockImplementation((row: Record<string, unknown>) => {
+		mockInsertedReports.push(row);
+		return Promise.resolve({ data: null, error: null });
 	});
 	query.maybeSingle.mockImplementation(async () => {
 		if (table === "forum_comments") return { data: mockComment, error: null };
@@ -50,6 +57,10 @@ vi.mock("@/lib/guards", () => ({
 
 vi.mock("@/lib/forum-mentions", () => ({
 	notifyMentions: (...args: unknown[]) => mockNotifyMentions(...args),
+}));
+
+vi.mock("@/lib/forum-spam", () => ({
+	isSuspiciousForumContent: (...args: unknown[]) => mockIsSuspiciousForumContent(...args),
 }));
 
 vi.mock("@/lib/cache-invalidation", () => ({
@@ -90,6 +101,9 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 		};
 		mockThread = { is_locked: false };
 		mockUpdatedFields = null;
+		mockInsertedReports = [];
+		mockIsSuspiciousForumContent.mockReset();
+		mockIsSuspiciousForumContent.mockReturnValue(false);
 		mockRequirePermission.mockImplementation(async (_resource: string, action: string) => {
 			if (action === "moderate") {
 				return { response: Response.json({ error: "Forbidden" }, { status: 403 }) };
@@ -209,6 +223,31 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 
 		expect(response.status).toBe(400);
 		expect(mockUpdatedFields).toBeNull();
+	});
+
+	it.each([
+		{ parentCommentId: null, targetType: "comment" },
+		{ parentCommentId: "parent-1", targetType: "reply" },
+	])("reports suspicious edited $targetType content", async ({ parentCommentId, targetType }) => {
+		if (!mockComment) throw new Error("Comment mock was not initialized");
+		mockComment = { ...mockComment, parent_comment_id: parentCommentId };
+		mockIsSuspiciousForumContent.mockReturnValue(true);
+
+		const response = await patch("Suspicious edited content");
+
+		expect(response.status).toBe(200);
+		expect(mockUpdatedFields).toEqual({ content: "<p>Suspicious edited content</p>" });
+		expect(mockInsertedReports).toEqual([
+			{
+				reporter_id: "owner-1",
+				target_type: targetType,
+				target_id: "comment-1",
+				reason: "Automatic spam review",
+				detail: "System detected suspicious link pattern in edited comment content.",
+				status: "open",
+				metadata: { auto_flagged: true, thread_id: "thread-1", edited: true },
+			},
+		]);
 	});
 
 	it("returns 404 for an unknown comment", async () => {
