@@ -4,7 +4,7 @@ import type { RealtimeChannel, RealtimePostgresChangesPayload } from "@supabase/
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ interface UnreadCountResponse {
 
 export function NavbarMessages({ userId, mobile = false }: NavbarMessagesProps) {
 	const pathname = usePathname();
+	const instanceId = useId();
 	const [unreadCount, setUnreadCount] = useState(0);
 	const unreadChannelRef = useRef<RealtimeChannel | null>(null);
 	const unreadSubscriptionGenerationRef = useRef(0);
@@ -53,7 +54,7 @@ export function NavbarMessages({ userId, mobile = false }: NavbarMessagesProps) 
 			unreadChannelRef.current = null;
 		}
 		const channel = supabase
-			.channel(`dm-unread:${userId}`)
+			.channel(`dm-unread:${userId}:${instanceId}`)
 			.on("postgres_changes", { event: "*", schema: "public", table: "dm_messages" }, (payload) => {
 				if (generation !== unreadSubscriptionGenerationRef.current) return;
 				const messagePayload = payload as RealtimePostgresChangesPayload<Record<string, unknown>>;
@@ -83,7 +84,7 @@ export function NavbarMessages({ userId, mobile = false }: NavbarMessagesProps) 
 			unreadChannelRef.current = null;
 			void supabase.removeChannel(channel);
 		};
-	}, [loadUnreadCount, pathname, userId]);
+	}, [instanceId, loadUnreadCount, pathname, userId]);
 
 	useEffect(() => {
 		if (!pathname.startsWith("/messages")) return;
