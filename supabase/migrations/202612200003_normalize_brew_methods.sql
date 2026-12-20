@@ -3,7 +3,7 @@
 alter table public.brews disable trigger trg_brews_updated_at;
 
 update public.brews
-set brew_method = case lower(regexp_replace(brew_method, '[^a-zA-Z0-9]+', '', 'g'))
+set brew_method = case lower(regexp_replace(brew_method, '[\s_\-\u2010-\u2015]+', '', 'g'))
 	when 'pourover' then 'Pour Over'
 	when 'v60' then 'V60'
 	when 'chemex' then 'Chemex'
@@ -17,7 +17,7 @@ set brew_method = case lower(regexp_replace(brew_method, '[^a-zA-Z0-9]+', '', 'g
 	when 'coldbrew' then 'Cold Brew'
 	else brew_method
 end
-where lower(regexp_replace(brew_method, '[^a-zA-Z0-9]+', '', 'g')) in (
+where lower(regexp_replace(brew_method, '[\s_\-\u2010-\u2015]+', '', 'g')) in (
 	'pourover', 'v60', 'chemex', 'kalitawave', 'aeropress', 'frenchpress', 'cleverdripper', 'siphon', 'espresso', 'mokapot', 'coldbrew'
 );
 

@@ -25,4 +25,14 @@ describe("brew method list", () => {
 			expect(resolveMethodFamily(method), method).not.toBe("generic");
 		}
 	});
+
+	it("keeps a qualifier written in another script", () => {
+		expect(normalizeBrewMethod("V60 手冲")).toBe("V60 手冲");
+		expect(isListedBrewMethod("V60 手冲")).toBe(false);
+	});
+
+	it("treats any dash as a separator, in the label and in the suggested steps", () => {
+		expect(normalizeBrewMethod("Cold\u2013Brew")).toBe("Cold Brew");
+		expect(resolveMethodFamily("Cold\u2013Brew")).toBe("cold_brew");
+	});
 });

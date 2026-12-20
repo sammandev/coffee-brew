@@ -14,7 +14,8 @@ export const BREW_METHODS = [
 ] as const;
 
 function methodKey(method: string) {
-	return method.toLowerCase().replace(/[^a-z0-9]+/g, "");
+	// Only separators are dropped, so a qualifier in any script still makes the method a different one.
+	return method.toLowerCase().replace(/[\s_\p{Pd}]+/gu, "");
 }
 
 const METHOD_BY_KEY = new Map<string, string>(BREW_METHODS.map((method) => [methodKey(method), method]));
