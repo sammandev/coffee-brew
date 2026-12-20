@@ -2,8 +2,6 @@ import { createClient } from "@supabase/supabase-js";
 import { apiError, apiOk } from "@/lib/api";
 import { clientEnv } from "@/lib/config/client";
 
-export const runtime = "edge";
-
 export async function GET() {
 	const supabase = createClient(clientEnv.NEXT_PUBLIC_SUPABASE_URL, clientEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
 		auth: {

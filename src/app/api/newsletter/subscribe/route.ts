@@ -6,8 +6,6 @@ import { getRequestIp } from "@/lib/request-ip";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { newsletterSubscribeSchema } from "@/lib/validators";
 
-export const runtime = "edge";
-
 export async function POST(request: Request) {
 	const ip = getRequestIp(request.headers);
 	const rateLimit = await consumeDbRateLimit({
