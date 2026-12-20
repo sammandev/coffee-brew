@@ -53,8 +53,10 @@ export function ProfileAccountDeleteForm({ accountRole, email }: ProfileAccountD
 			return;
 		}
 
-		void postToServiceWorker({ type: "clear-user-data" });
-		await fetch("/api/auth/signout", { method: "POST" }).catch(() => null);
+		const signOutResponse = await fetch("/api/auth/signout", { method: "POST" }).catch(() => null);
+		if (signOutResponse?.ok) {
+			void postToServiceWorker({ type: "clear-user-data" });
+		}
 		setConfirmOpen(false);
 		router.push("/login?reason=account_deleted");
 		router.refresh();

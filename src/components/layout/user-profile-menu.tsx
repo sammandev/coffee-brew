@@ -110,11 +110,14 @@ export function UserProfileMenu({
 	async function signOut() {
 		if (isSigningOut) return;
 		setIsSigningOut(true);
-		void postToServiceWorker({ type: "clear-user-data" });
 
-		await fetch("/api/auth/signout", {
+		const response = await fetch("/api/auth/signout", {
 			method: "POST",
 		}).catch(() => null);
+
+		if (response?.ok) {
+			void postToServiceWorker({ type: "clear-user-data" });
+		}
 
 		setOpen(false);
 		setIsSigningOut(false);
