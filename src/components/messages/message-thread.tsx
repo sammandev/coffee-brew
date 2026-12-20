@@ -412,7 +412,7 @@ export function ThreadComposer({
 						}}
 						placeholder={placeholder}
 						rows={1}
-						className="max-h-36 min-h-10 w-full resize-y rounded-lg border border-(--border) bg-(--surface-elevated) px-3 py-2 text-sm text-foreground outline-none transition focus-visible:ring-2 focus-visible:ring-(--accent)/40"
+						className="max-h-36 min-h-10 w-full resize-y rounded-lg border border-(--border) bg-(--surface-elevated) px-3 py-2 text-sm text-foreground outline-none transition"
 					/>
 					<Button type="button" size="sm" onClick={() => void onSend()} disabled={sending || !canSend}>
 						{sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}

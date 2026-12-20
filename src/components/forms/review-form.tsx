@@ -133,7 +133,7 @@ export function ReviewForm({ brewId, initialReview }: { brewId: string; initialR
 							key={star}
 							type="button"
 							onClick={() => setStarRating(star)}
-							className="transition-transform hover:scale-110 focus:outline-none"
+							className="transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40"
 							aria-label={`${star} ${star === 1 ? (locale === "id" ? "bintang" : "star") : locale === "id" ? "bintang" : "stars"}`}
 						>
 							<svg

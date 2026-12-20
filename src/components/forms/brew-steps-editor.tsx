@@ -131,7 +131,7 @@ export function BrewStepsEditor({ locale, steps, onChange, onSuggest }: BrewStep
 									id={`${step.key}-kind`}
 									value={step.kind}
 									onChange={(event) => update(step.key, { kind: event.currentTarget.value as BrewStepKind })}
-									className="h-11 w-full rounded-2xl border bg-(--surface) px-3 text-sm text-foreground focus-visible:border-(--accent) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/25"
+									className="h-11 w-full rounded-2xl border bg-(--surface) px-3 text-sm text-foreground"
 								>
 									{BREW_STEP_KINDS.map((kind) => (
 										<option key={kind} value={kind}>
@@ -163,7 +163,7 @@ export function BrewStepsEditor({ locale, steps, onChange, onSuggest }: BrewStep
 									"Tuang perlahan melingkar sampai semua bubuk basah.",
 								)}
 								onChange={(event) => update(step.key, { instruction: event.currentTarget.value })}
-								className="w-full rounded-2xl border bg-(--surface) px-4 py-2.5 text-sm text-foreground placeholder:text-(--muted)/80 focus-visible:border-(--accent) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/25"
+								className="w-full rounded-2xl border bg-(--surface) px-4 py-2.5 text-sm text-foreground placeholder:text-(--muted)/80"
 							/>
 						</div>
 						<div className="grid grid-cols-2 gap-3">

@@ -272,7 +272,7 @@ export function BrewMode({
 										maxLength={2000}
 										rows={3}
 										placeholder={copy.notesPlaceholder}
-										className="w-full rounded-2xl border bg-(--surface) px-4 py-3 text-sm font-normal text-foreground placeholder:text-(--muted)/80 focus-visible:border-(--accent) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/25"
+										className="w-full rounded-2xl border bg-(--surface) px-4 py-3 text-sm font-normal text-foreground placeholder:text-(--muted)/80"
 									/>
 								</label>
 								{saveState === "failed" ? (

@@ -14,8 +14,10 @@ import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/ui/delete-modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Select } from "@/components/ui/select";
+import { TagInput } from "@/components/ui/tag-input";
 import { normalizeRecommendedMethods } from "@/lib/brew-catalog";
 import { type BrewStepRow, generateFallbackSteps, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { DEFAULT_BREW_IMAGE_URL, isManagedBrewImageUrl, resolveBrewImageUrl } from "@/lib/brew-images";
@@ -56,11 +58,6 @@ interface BrewFormProps {
 type ImageMode = "upload" | "url";
 const OTHER_METHOD = "__other__";
 const RECOMMENDED_METHOD_VALUES: BrewRecommendedMethod[] = ["espresso", "cold_brew", "pour_over"];
-
-function toTagInput(tags: string[] | null | undefined) {
-	if (!Array.isArray(tags)) return "";
-	return tags.join(", ");
-}
 
 function resolveDefaultImageMode(imageUrl: string) {
 	if (!imageUrl) return "url" as const;
@@ -107,7 +104,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 			imageAlt: initialValues?.image_alt?.trim() ?? "",
 			beanProcess: initialValues?.bean_process?.trim() ?? "",
 			recommendedMethods: normalizeRecommendedMethods(initialValues?.recommended_methods),
-			tags: toTagInput(initialValues?.tags),
+			tags: initialValues?.tags ?? [],
 			status: initialValues?.status ?? "draft",
 		}),
 		[initialValues],
@@ -127,7 +124,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 	const [uploadedImageUrl, setUploadedImageUrl] = useState(
 		resolveDefaultImageMode(defaults.imageUrl) === "upload" ? defaults.imageUrl : "",
 	);
-	const [tagsInput, setTagsInput] = useState(defaults.tags);
+	const [tags, setTags] = useState(defaults.tags);
 	const [steps, setSteps] = useState<EditableBrewStep[]>(() => toEditableSteps(toBrewSteps(initialSteps)));
 	const formRef = useRef<HTMLFormElement>(null);
 
@@ -161,7 +158,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 		setImageMode(nextMode);
 		setImageUrlInput(nextMode === "url" ? defaults.imageUrl : "");
 		setUploadedImageUrl(nextMode === "upload" ? defaults.imageUrl : "");
-		setTagsInput(defaults.tags);
+		setTags(defaults.tags);
 	}, [defaults]);
 
 	const selectedImageUrl = imageMode === "upload" ? uploadedImageUrl.trim() : imageUrlInput.trim();
@@ -220,11 +217,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 		const formData = new FormData(event.currentTarget);
 		const normalizedImageUrl = selectedImageUrl.trim();
 		const normalizedImageAlt = imageAlt.trim();
-		const tags = tagsInput
-			.split(",")
-			.map((tag) => tag.trim().toLowerCase())
-			.filter((tag, index, arr) => tag.length > 0 && arr.indexOf(tag) === index)
-			.slice(0, 10);
+		const normalizedTags = Array.from(new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))).slice(0, 10);
 
 		if (imageMode === "upload" && !normalizedImageUrl) {
 			setError(
@@ -263,7 +256,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 			imageUrl: normalizedImageUrl.length > 0 ? normalizedImageUrl : null,
 			imageAlt: normalizedImageUrl.length > 0 && normalizedImageAlt.length > 0 ? normalizedImageAlt : null,
 			recommendedMethods,
-			tags,
+			tags: normalizedTags,
 			status: String(formData.get("status") ?? "draft"),
 		};
 
@@ -450,27 +443,27 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 						</div>
 					</div>
 					<div className="grid gap-2">
-						<Label htmlFor="recommendedMethods">{locale === "id" ? "Rekomendasi Metode" : "Method Recommendations"}</Label>
-						<select
+						<Label id="recommendedMethods-label">{locale === "id" ? "Rekomendasi Metode" : "Method Recommendations"}</Label>
+						<MultiSelect
 							id="recommendedMethods"
-							multiple
+							name="recommendedMethods"
+							aria-labelledby="recommendedMethods-label"
+							options={[
+								{ value: "espresso", label: "Espresso" },
+								{ value: "cold_brew", label: "Cold Brew" },
+								{ value: "pour_over", label: "Pour Over" },
+							]}
 							value={recommendedMethods}
-							onChange={(event) => {
-								const values = Array.from(event.currentTarget.selectedOptions)
-									.map((option) => option.value as BrewRecommendedMethod)
-									.filter((value) => RECOMMENDED_METHOD_VALUES.includes(value));
-								setRecommendedMethods(Array.from(new Set(values)));
+							onChange={(next) => {
+								setRecommendedMethods(
+									next.filter((value): value is BrewRecommendedMethod =>
+										RECOMMENDED_METHOD_VALUES.includes(value as BrewRecommendedMethod),
+									),
+								);
 							}}
-							className="min-h-28 w-full rounded-xl border bg-(--surface-elevated) px-3 py-2 text-sm text-foreground transition hover:border-(--accent)/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/25"
-						>
-							<option value="espresso">{locale === "id" ? "Espresso" : "Espresso"}</option>
-							<option value="cold_brew">{locale === "id" ? "Cold Brew" : "Cold Brew"}</option>
-							<option value="pour_over">{locale === "id" ? "Pour Over" : "Pour Over"}</option>
-						</select>
+						/>
 						<p className="text-xs text-(--muted)">
-							{locale === "id"
-								? "Pilih satu atau lebih metode (Ctrl/Cmd + klik)."
-								: "Pick one or more methods (Ctrl/Cmd + click)."}
+							{locale === "id" ? "Pilih satu atau lebih metode." : "Pick one or more methods."}
 						</p>
 					</div>
 				</section>
@@ -721,15 +714,19 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					</div>
 					<div className="grid gap-4 md:grid-cols-[1fr_220px]">
 						<div className="grid gap-2">
-							<Label htmlFor="tags">{locale === "id" ? "Tag (pisahkan dengan koma)" : "Tags (comma-separated)"}</Label>
-							<Input
+							<Label htmlFor="tags">{locale === "id" ? "Tag" : "Tags"}</Label>
+							<TagInput
 								id="tags"
-								name="tags"
-								value={tagsInput}
-								onChange={(event) => setTagsInput(event.currentTarget.value)}
-								placeholder={locale === "id" ? "v60, fruity, light-roast" : "v60, fruity, light-roast"}
-								maxLength={320}
+								value={tags}
+								onChange={setTags}
+								placeholder="v60"
+								maxTags={10}
+								maxTagLength={32}
+								normalize={(tag) => tag.trim().toLowerCase()}
 							/>
+							<p className="text-xs text-(--muted)">
+								{locale === "id" ? "Tekan Enter atau koma untuk menambah tag." : "Press Enter or a comma to add a tag."}
+							</p>
 						</div>
 						<div className="grid gap-2">
 							<Label htmlFor="status">Status</Label>
