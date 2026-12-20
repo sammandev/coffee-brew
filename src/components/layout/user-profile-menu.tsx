@@ -13,6 +13,7 @@ interface UserProfileMenuProps {
 	displayName: string;
 	email: string;
 	labels: {
+		brewLog?: string;
 		dashboard: string;
 		profileSettings: string;
 		signOut: string;
@@ -183,6 +184,15 @@ export function UserProfileMenu({
 							>
 								{labels.dashboard}
 							</Link>
+							{labels.brewLog ? (
+								<Link
+									href="/brew-log"
+									onClick={() => setOpen(false)}
+									className="rounded-md px-2 py-1.5 text-sm transition hover:bg-(--sand)/20"
+								>
+									{labels.brewLog}
+								</Link>
+							) : null}
 							<Link
 								href={profileSettingsPath}
 								onClick={() => setOpen(false)}

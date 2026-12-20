@@ -14,6 +14,7 @@ const en = {
 	"nav.signup": "Sign Up",
 	"nav.signout": "Sign Out",
 	"nav.profileSettings": "Profile Settings",
+	"nav.brewLog": "Brew Log",
 	"nav.menu": "Menu",
 
 	"prefs.language": "Language",
@@ -398,6 +399,7 @@ const id: LocaleMessages = {
 	"nav.signup": "Daftar",
 	"nav.signout": "Keluar",
 	"nav.profileSettings": "Pengaturan Profil",
+	"nav.brewLog": "Catatan Seduh",
 	"nav.menu": "Menu",
 
 	"prefs.language": "Bahasa",

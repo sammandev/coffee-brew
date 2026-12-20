@@ -74,6 +74,7 @@ export function DashboardNavbar({
 						email={email}
 						labels={{
 							dashboard: locale === "id" ? "Dashboard" : "Dashboard",
+							brewLog: locale === "id" ? "Catatan Seduh" : "Brew Log",
 							profileSettings: locale === "id" ? "Pengaturan Profil" : "Profile Settings",
 							signOut: locale === "id" ? "Keluar" : "Sign Out",
 						}}
@@ -89,6 +90,7 @@ export function DashboardNavbar({
 						mobilePanelMode="viewport"
 						labels={{
 							dashboard: locale === "id" ? "Dashboard" : "Dashboard",
+							brewLog: locale === "id" ? "Catatan Seduh" : "Brew Log",
 							profileSettings: locale === "id" ? "Pengaturan Profil" : "Profile Settings",
 							signOut: locale === "id" ? "Keluar" : "Sign Out",
 						}}

@@ -1,4 +1,4 @@
-import { brewSchema, faqItemSchema, landingSectionSchema, reviewSchema } from "@/lib/validators";
+import { brewSchema, brewSessionSchema, faqItemSchema, landingSectionSchema, reviewSchema } from "@/lib/validators";
 
 describe("brewSchema", () => {
 	it("accepts valid brew payload", () => {
@@ -96,5 +96,80 @@ describe("faqItemSchema", () => {
 
 		expect(pass.success).toBe(true);
 		expect(fail.success).toBe(false);
+	});
+});
+
+describe("guided brewing fields", () => {
+	const base = {
+		name: "Morning V60",
+		brewMethod: "V60",
+		coffeeBeans: "Ethiopia Heirloom",
+		brandRoastery: "Sunrise Roastery",
+		waterType: "Filtered",
+		waterPpm: 120,
+		temperature: 93,
+		temperatureUnit: "C",
+		grindSize: "Medium Fine",
+		brewTimeSeconds: 190,
+		status: "published",
+	};
+
+	it("keeps recipes without amounts or steps valid", () => {
+		const result = brewSchema.safeParse(base);
+
+		expect(result.success).toBe(true);
+		expect(result.data?.steps).toEqual([]);
+		expect(result.data?.coffeeDoseGrams).toBeUndefined();
+	});
+
+	it("accepts dose, water, servings and steps", () => {
+		const result = brewSchema.safeParse({
+			...base,
+			coffeeDoseGrams: 15,
+			waterGrams: 250,
+			yieldServings: 1,
+			steps: [
+				{ kind: "bloom", title: "Bloom", instruction: "Wet the grounds", durationSeconds: 45, waterGrams: 45 },
+				{ kind: "pour", title: "Pour", durationSeconds: 60, waterGrams: 205 },
+			],
+		});
+
+		expect(result.success).toBe(true);
+		expect(result.data?.steps[1].instruction).toBe("");
+	});
+
+	it("rejects an unknown step kind, an empty title and more than 20 steps", () => {
+		const step = { kind: "pour", title: "Pour", durationSeconds: 10, waterGrams: null };
+
+		expect(brewSchema.safeParse({ ...base, steps: [{ ...step, kind: "dance" }] }).success).toBe(false);
+		expect(brewSchema.safeParse({ ...base, steps: [{ ...step, title: " " }] }).success).toBe(false);
+		expect(brewSchema.safeParse({ ...base, steps: Array.from({ length: 21 }, () => step) }).success).toBe(false);
+	});
+
+	it("rejects a zero dose", () => {
+		expect(brewSchema.safeParse({ ...base, coffeeDoseGrams: 0 }).success).toBe(false);
+	});
+});
+
+describe("brewSessionSchema", () => {
+	it("accepts a finished brew with an optional rating", () => {
+		const result = brewSessionSchema.safeParse({
+			brewId: "3e0c8a2e-6f0e-4a57-9d3b-0f9f1e7f2a11",
+			coffeeDoseGrams: 15,
+			waterGrams: 250,
+			durationSeconds: 185,
+			rating: 4,
+			notes: "Sweet",
+		});
+
+		expect(result.success).toBe(true);
+	});
+
+	it("rejects a rating above 5 and a missing brew id", () => {
+		expect(
+			brewSessionSchema.safeParse({ brewId: "3e0c8a2e-6f0e-4a57-9d3b-0f9f1e7f2a11", durationSeconds: 10, rating: 6 })
+				.success,
+		).toBe(false);
+		expect(brewSessionSchema.safeParse({ durationSeconds: 10 }).success).toBe(false);
 	});
 });

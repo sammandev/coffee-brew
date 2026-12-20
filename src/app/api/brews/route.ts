@@ -1,6 +1,9 @@
 import { apiError, apiOk } from "@/lib/api";
 import { getSessionContext } from "@/lib/auth";
 import { normalizeRecommendedMethods } from "@/lib/brew-catalog";
+import { replaceBrewSteps } from "@/lib/brew-steps";
+import { revalidatePublicCache } from "@/lib/cache-invalidation";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { requirePermission } from "@/lib/guards";
 import { sanitizeForStorage, validatePlainTextLength } from "@/lib/rich-text";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -8,6 +11,7 @@ import { isMissingColumnError } from "@/lib/supabase-errors";
 import { brewSchema } from "@/lib/validators";
 
 const BREW_OPTIONAL_COLUMNS = ["image_url", "image_alt", "tags", "bean_process", "recommended_methods"] as const;
+const BREW_GUIDE_COLUMNS = ["coffee_dose_grams", "water_grams", "yield_servings"] as const;
 
 function normalizeTags(raw: unknown) {
 	if (!Array.isArray(raw)) return [];
@@ -28,7 +32,7 @@ export async function GET() {
 	const session = await getSessionContext();
 
 	const BREW_COLUMNS =
-		"id, owner_id, name, brew_method, bean_process, coffee_beans, brand_roastery, water_type, water_ppm, temperature, temperature_unit, grind_size, grind_clicks, brew_time_seconds, brewer_name, notes, status, image_url, image_alt, tags, recommended_methods, grind_reference_image_url, grind_reference_image_alt, created_at, updated_at";
+		"id, owner_id, name, brew_method, bean_process, coffee_beans, brand_roastery, water_type, water_ppm, temperature, temperature_unit, grind_size, grind_clicks, brew_time_seconds, coffee_dose_grams, water_grams, yield_servings, brewer_name, notes, status, image_url, image_alt, tags, recommended_methods, grind_reference_image_url, grind_reference_image_alt, created_at, updated_at";
 
 	if (!session) {
 		const { data, error } = await supabase
@@ -117,6 +121,9 @@ export async function POST(request: Request) {
 		grind_size: parsed.data.grindSize,
 		grind_clicks: parsed.data.grindClicks ?? null,
 		brew_time_seconds: parsed.data.brewTimeSeconds,
+		coffee_dose_grams: parsed.data.coffeeDoseGrams ?? null,
+		water_grams: parsed.data.waterGrams ?? null,
+		yield_servings: parsed.data.yieldServings ?? null,
 		brewer_name: ownerName,
 		notes: parsed.data.notes ?? null,
 		status: parsed.data.status,
@@ -134,7 +141,7 @@ export async function POST(request: Request) {
 		.select("*")
 		.single();
 
-	if (error && isMissingColumnError(error, [...BREW_OPTIONAL_COLUMNS])) {
+	if (error && isMissingColumnError(error, [...BREW_OPTIONAL_COLUMNS, ...BREW_GUIDE_COLUMNS])) {
 		const missingImageColumns = isMissingColumnError(error, ["image_url", "image_alt"]);
 		const missingTagsColumn = isMissingColumnError(error, ["tags"]);
 		const missingBeanProcessColumn = isMissingColumnError(error, ["bean_process"]);
@@ -154,6 +161,9 @@ export async function POST(request: Request) {
 
 		if (missingBeanProcessColumn) delete compatibilityPayload.bean_process;
 		if (missingRecommendedMethodsColumn) delete compatibilityPayload.recommended_methods;
+		if (isMissingColumnError(error, [...BREW_GUIDE_COLUMNS])) {
+			for (const column of BREW_GUIDE_COLUMNS) delete compatibilityPayload[column];
+		}
 
 		({ data, error } = await supabase.from("brews").insert(compatibilityPayload).select("*").single());
 	}
@@ -162,5 +172,13 @@ export async function POST(request: Request) {
 		return apiError("Could not create brew", 500, error.message);
 	}
 
+	if (data && parsed.data.steps.length > 0) {
+		const stepsError = await replaceBrewSteps(supabase, data.id, parsed.data.steps);
+		if (stepsError) {
+			return apiError("Brew saved, but its steps could not be saved", 500, stepsError.message);
+		}
+	}
+
+	revalidatePublicCache([CACHE_TAGS.BREWS, CACHE_TAGS.BREW_DETAIL, CACHE_TAGS.LANDING]);
 	return apiOk({ brew: data }, 201);
 }

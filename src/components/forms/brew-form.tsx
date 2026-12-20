@@ -2,7 +2,13 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	BrewStepsEditor,
+	type EditableBrewStep,
+	toEditableSteps,
+	toStepPayload,
+} from "@/components/forms/brew-steps-editor";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { Button } from "@/components/ui/button";
 import { DeleteModal } from "@/components/ui/delete-modal";
@@ -11,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Select } from "@/components/ui/select";
 import { normalizeRecommendedMethods } from "@/lib/brew-catalog";
+import { type BrewStepRow, generateFallbackSteps, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { DEFAULT_BREW_IMAGE_URL, isManagedBrewImageUrl, resolveBrewImageUrl } from "@/lib/brew-images";
 import type { BrewRecommendedMethod, BrewStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -19,6 +26,7 @@ interface BrewFormProps {
 	mode: "create" | "edit";
 	brewId?: string;
 	redirectPath?: string;
+	initialSteps?: BrewStepRow[];
 	initialValues?: {
 		name?: string;
 		brew_method?: string;
@@ -31,6 +39,9 @@ interface BrewFormProps {
 		grind_size?: string;
 		grind_clicks?: number | null;
 		brew_time_seconds?: number;
+		coffee_dose_grams?: number | string | null;
+		water_grams?: number | string | null;
+		yield_servings?: number | null;
 		notes?: string;
 		image_url?: string | null;
 		image_alt?: string | null;
@@ -63,7 +74,7 @@ function isValidImageUrl(value: string) {
 	}
 }
 
-export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: BrewFormProps) {
+export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, initialValues }: BrewFormProps) {
 	const { locale } = useAppPreferences();
 	const router = useRouter();
 	const [isSubmitting, setIsSubmitting] = useState(false);
@@ -86,6 +97,9 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: 
 			grindSize: initialValues?.grind_size ?? "Medium",
 			grindClicks: initialValues?.grind_clicks ?? "",
 			brewTimeSeconds: initialValues?.brew_time_seconds ?? 180,
+			coffeeDoseGrams: toPositiveNumber(initialValues?.coffee_dose_grams) ?? (initialValues ? "" : 15),
+			waterGrams: toPositiveNumber(initialValues?.water_grams) ?? (initialValues ? "" : 250),
+			yieldServings: initialValues?.yield_servings ?? (initialValues ? "" : 1),
 			notes: initialValues?.notes ?? "",
 			imageUrl: initialValues?.image_url?.trim() ?? "",
 			imageAlt: initialValues?.image_alt?.trim() ?? "",
@@ -109,6 +123,27 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: 
 		resolveDefaultImageMode(defaults.imageUrl) === "upload" ? defaults.imageUrl : "",
 	);
 	const [tagsInput, setTagsInput] = useState(defaults.tags);
+	const [steps, setSteps] = useState<EditableBrewStep[]>(() => toEditableSteps(toBrewSteps(initialSteps)));
+	const formRef = useRef<HTMLFormElement>(null);
+
+	function suggestSteps() {
+		const form = formRef.current;
+		if (!form) return;
+		const values = new FormData(form);
+		setSteps(
+			toEditableSteps(
+				generateFallbackSteps(
+					{
+						brewMethod: String(values.get("brewMethod") ?? ""),
+						brewTimeSeconds: Number(values.get("brewTimeSeconds")) || 180,
+						waterGrams: toPositiveNumber(values.get("waterGrams")),
+						coffeeDoseGrams: toPositiveNumber(values.get("coffeeDoseGrams")),
+					},
+					locale,
+				),
+			),
+		);
+	}
 
 	useEffect(() => {
 		const nextMode = resolveDefaultImageMode(defaults.imageUrl);
@@ -213,6 +248,10 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: 
 			grindSize: String(formData.get("grindSize") ?? ""),
 			grindClicks: formData.get("grindClicks") ? Number(formData.get("grindClicks")) : null,
 			brewTimeSeconds: Number(formData.get("brewTimeSeconds") ?? 0),
+			coffeeDoseGrams: toPositiveNumber(formData.get("coffeeDoseGrams")),
+			waterGrams: toPositiveNumber(formData.get("waterGrams")),
+			yieldServings: toPositiveNumber(formData.get("yieldServings")),
+			steps: toStepPayload(steps),
 			notes: notes,
 			imageUrl: normalizedImageUrl.length > 0 ? normalizedImageUrl : null,
 			imageAlt: normalizedImageUrl.length > 0 && normalizedImageAlt.length > 0 ? normalizedImageAlt : null,
@@ -261,7 +300,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: 
 
 	return (
 		<>
-			<form onSubmit={onSubmit} className="space-y-5 rounded-3xl border bg-(--surface-elevated) p-4 sm:p-6">
+			<form ref={formRef} onSubmit={onSubmit} className="space-y-5 rounded-3xl border bg-(--surface-elevated) p-4 sm:p-6">
 				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">
@@ -400,10 +439,66 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialValues }: 
 								name="brewTimeSeconds"
 								type="number"
 								defaultValue={defaults.brewTimeSeconds}
+								min={10}
+								max={86400}
 								required
 							/>
 						</div>
+						<div className="grid gap-2">
+							<Label htmlFor="yieldServings">{locale === "id" ? "Porsi (Opsional)" : "Servings (Optional)"}</Label>
+							<Input
+								id="yieldServings"
+								name="yieldServings"
+								type="number"
+								min={1}
+								max={50}
+								defaultValue={defaults.yieldServings}
+							/>
+						</div>
+						<div className="grid gap-2">
+							<Label htmlFor="coffeeDoseGrams">{locale === "id" ? "Takaran Kopi (g)" : "Coffee Dose (g)"}</Label>
+							<Input
+								id="coffeeDoseGrams"
+								name="coffeeDoseGrams"
+								type="number"
+								inputMode="decimal"
+								min={0.1}
+								max={2000}
+								step="0.1"
+								defaultValue={defaults.coffeeDoseGrams}
+							/>
+						</div>
+						<div className="grid gap-2">
+							<Label htmlFor="waterGrams">{locale === "id" ? "Jumlah Air (g)" : "Water Amount (g)"}</Label>
+							<Input
+								id="waterGrams"
+								name="waterGrams"
+								type="number"
+								inputMode="decimal"
+								min={1}
+								max={20000}
+								step="0.1"
+								defaultValue={defaults.waterGrams}
+							/>
+						</div>
 					</div>
+					<p className="text-xs text-(--muted)">
+						{locale === "id"
+							? "Takaran kopi dan air dipakai untuk rasio, skala porsi, dan panduan seduh."
+							: "Coffee dose and water amount drive the ratio, serving scaler and brew guide."}
+					</p>
+				</section>
+
+				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+					<div>
+						<h3 className="font-heading text-xl text-(--espresso)">{locale === "id" ? "Langkah Seduh" : "Brew Steps"}</h3>
+						<p className="text-xs text-(--muted)">
+							{locale === "id"
+								? "Penyeduh mengikuti langkah ini satu per satu dengan timer."
+								: "Brewers follow these one at a time with a timer."}
+						</p>
+					</div>
+					<BrewStepsEditor locale={locale} steps={steps} onChange={setSteps} onSuggest={suggestSteps} />
 				</section>
 
 				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">

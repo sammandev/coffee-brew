@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/components/auth-guard";
 import { BrewForm } from "@/components/forms/brew-form";
 import { ForumBreadcrumbs } from "@/components/forum/forum-breadcrumbs";
+import { loadBrewSteps } from "@/lib/brew-steps";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,7 @@ export default async function MeEditBrewPage({ params }: { params: Promise<{ id:
 	if (!brew) {
 		notFound();
 	}
+	const steps = await loadBrewSteps(supabase, id);
 
 	return (
 		<div className="space-y-4">
@@ -35,7 +37,7 @@ export default async function MeEditBrewPage({ params }: { params: Promise<{ id:
 				]}
 			/>
 			<h1 className="font-heading text-4xl text-(--espresso)">{locale === "id" ? "Ubah Racikan" : "Edit Brew"}</h1>
-			<BrewForm mode="edit" brewId={id} initialValues={brew} />
+			<BrewForm mode="edit" brewId={id} initialValues={brew} initialSteps={steps} />
 		</div>
 	);
 }

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { sortCatalogRows } from "@/lib/brew-catalog";
+import { loadBrewSteps } from "@/lib/brew-steps";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { clientEnv } from "@/lib/config/client";
 import type { ForumReactionType } from "@/lib/constants";
@@ -284,21 +285,23 @@ export async function getForumThreads(limit = 50) {
 }
 
 const BREW_COLUMNS =
-	"id, owner_id, name, brew_method, bean_process, coffee_beans, brand_roastery, water_type, water_ppm, temperature, temperature_unit, grind_size, grind_clicks, brew_time_seconds, brewer_name, notes, status, image_url, image_alt, tags, recommended_methods, grind_reference_image_url, grind_reference_image_alt, created_at, updated_at";
+	"id, owner_id, name, brew_method, bean_process, coffee_beans, brand_roastery, water_type, water_ppm, temperature, temperature_unit, grind_size, grind_clicks, brew_time_seconds, coffee_dose_grams, water_grams, yield_servings, brewer_name, notes, status, image_url, image_alt, tags, recommended_methods, grind_reference_image_url, grind_reference_image_alt, created_at, updated_at";
 
 const getPublishedBrewDetailCached = unstable_cache(
 	async (id: string) => {
 		const supabase = createSupabasePublicClient();
-		const [{ data: brew }, { data: reviews }] = await Promise.all([
+		const [{ data: brew }, { data: reviews }, steps] = await Promise.all([
 			supabase.from("brews").select(BREW_COLUMNS).eq("id", id).eq("status", "published").maybeSingle(),
 			supabase
 				.from("brew_reviews")
 				.select("acidity, sweetness, body, aroma, balance, star_rating, notes, reviewer_id, updated_at")
 				.eq("brew_id", id),
+			loadBrewSteps(supabase, id),
 		]);
 
 		return {
 			brew,
+			steps,
 			reviews: reviews ?? [],
 			aggregate: aggregateRatings(reviews ?? []),
 		};
@@ -313,16 +316,18 @@ export async function getBrewDetail(id: string, options?: { includeUnpublished?:
 	}
 
 	const supabase = await createSupabaseServerClient();
-	const [{ data: brew }, { data: reviews }] = await Promise.all([
+	const [{ data: brew }, { data: reviews }, steps] = await Promise.all([
 		supabase.from("brews").select(BREW_COLUMNS).eq("id", id).maybeSingle(),
 		supabase
 			.from("brew_reviews")
 			.select("acidity, sweetness, body, aroma, balance, star_rating, notes, reviewer_id, updated_at")
 			.eq("brew_id", id),
+		loadBrewSteps(supabase, id),
 	]);
 
 	return {
 		brew,
+		steps,
 		reviews: reviews ?? [],
 		aggregate: aggregateRatings(reviews ?? []),
 	};

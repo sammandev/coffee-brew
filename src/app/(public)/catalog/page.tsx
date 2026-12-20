@@ -7,6 +7,7 @@ import { getSessionContext } from "@/lib/auth";
 import { normalizeCatalogSort, sortCatalogRows } from "@/lib/brew-catalog";
 import { getMessage } from "@/lib/i18n/messages";
 import { getServerI18n } from "@/lib/i18n/server";
+import { summarizeStarRatings } from "@/lib/rating";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const PER_PAGE = 24;
@@ -133,20 +134,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
 		const [{ data: reviewRows }, { data: wishlistCountRows }] = await Promise.all([
 			brewIds.length > 0
-				? supabase.from("brew_reviews").select("brew_id, overall").in("brew_id", brewIds)
-				: Promise.resolve({ data: [] as Array<{ brew_id: string; overall: number }> }),
+				? supabase.from("brew_reviews").select("brew_id, star_rating").in("brew_id", brewIds)
+				: Promise.resolve({ data: [] as Array<{ brew_id: string; star_rating: number | null }> }),
 			brewIds.length > 0
 				? supabase.rpc("get_brew_wishlist_counts", { brew_ids: brewIds })
 				: Promise.resolve({ data: [] as Array<{ brew_id: string; wishlist_count: number }> }),
 		]);
 
-		const aggregateMap = new Map<string, { count: number; score: number }>();
-		for (const reviewRow of reviewRows ?? []) {
-			const aggregate = aggregateMap.get(reviewRow.brew_id) ?? { count: 0, score: 0 };
-			aggregate.count += 1;
-			aggregate.score += Number(reviewRow.overall);
-			aggregateMap.set(reviewRow.brew_id, aggregate);
-		}
+		const aggregateMap = summarizeStarRatings(reviewRows ?? []);
 		const wishlistCountMap = new Map<string, number>();
 		for (const row of wishlistCountRows ?? []) {
 			wishlistCountMap.set(row.brew_id, Number(row.wishlist_count));
@@ -157,7 +152,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 				.map((brew) => {
 					const aggregate = aggregateMap.get(String(brew.id));
 					const reviewTotal = aggregate?.count ?? 0;
-					const ratingAverage = reviewTotal > 0 ? (aggregate?.score ?? 0) / reviewTotal : 0;
+					const ratingAverage = aggregate?.average ?? 0;
 					return {
 						id: String(brew.id),
 						name: String(brew.name ?? ""),
@@ -219,20 +214,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 		const brewIds = typedPageRows.map((row) => row.id);
 		const [{ data: reviewRows }, { data: wishlistCountRows }] = await Promise.all([
 			brewIds.length > 0
-				? supabase.from("brew_reviews").select("brew_id, overall").in("brew_id", brewIds)
-				: Promise.resolve({ data: [] as Array<{ brew_id: string; overall: number }> }),
+				? supabase.from("brew_reviews").select("brew_id, star_rating").in("brew_id", brewIds)
+				: Promise.resolve({ data: [] as Array<{ brew_id: string; star_rating: number | null }> }),
 			brewIds.length > 0
 				? supabase.rpc("get_brew_wishlist_counts", { brew_ids: brewIds })
 				: Promise.resolve({ data: [] as Array<{ brew_id: string; wishlist_count: number }> }),
 		]);
 
-		const aggregateMap = new Map<string, { count: number; score: number }>();
-		for (const reviewRow of reviewRows ?? []) {
-			const aggregate = aggregateMap.get(reviewRow.brew_id) ?? { count: 0, score: 0 };
-			aggregate.count += 1;
-			aggregate.score += Number(reviewRow.overall);
-			aggregateMap.set(reviewRow.brew_id, aggregate);
-		}
+		const aggregateMap = summarizeStarRatings(reviewRows ?? []);
 		const wishlistCountMap = new Map<string, number>();
 		for (const row of wishlistCountRows ?? []) {
 			wishlistCountMap.set(row.brew_id, Number(row.wishlist_count));
@@ -241,7 +230,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 		brews = typedPageRows.map((brew) => {
 			const aggregate = aggregateMap.get(String(brew.id));
 			const reviewTotal = aggregate?.count ?? 0;
-			const ratingAverage = reviewTotal > 0 ? (aggregate?.score ?? 0) / reviewTotal : 0;
+			const ratingAverage = aggregate?.average ?? 0;
 			return {
 				id: String(brew.id),
 				name: String(brew.name ?? ""),

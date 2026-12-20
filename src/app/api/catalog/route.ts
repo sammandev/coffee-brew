@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { apiError, apiOk } from "@/lib/api";
 import { normalizeCatalogSort, sortCatalogRows } from "@/lib/brew-catalog";
 import { clientEnv } from "@/lib/config/client";
+import { summarizeStarRatings } from "@/lib/rating";
 import { isMissingColumnError } from "@/lib/supabase-errors";
 
 export const runtime = "edge";
@@ -67,21 +68,15 @@ export async function GET(request: Request) {
 	const brewIds = rows.map((brew) => brew.id);
 	const { data: reviewRows } =
 		brewIds.length > 0
-			? await supabase.from("brew_reviews").select("brew_id, overall").in("brew_id", brewIds)
-			: { data: [] as Array<{ brew_id: string; overall: number }> };
+			? await supabase.from("brew_reviews").select("brew_id, star_rating").in("brew_id", brewIds)
+			: { data: [] as Array<{ brew_id: string; star_rating: number | null }> };
 
-	const aggregateMap = new Map<string, { count: number; score: number }>();
-	for (const review of reviewRows ?? []) {
-		const current = aggregateMap.get(review.brew_id) ?? { count: 0, score: 0 };
-		current.count += 1;
-		current.score += Number(review.overall);
-		aggregateMap.set(review.brew_id, current);
-	}
+	const aggregateMap = summarizeStarRatings(reviewRows ?? []);
 
 	const prepared = rows
 		.map((row) => {
-			const aggregate = aggregateMap.get(row.id) ?? { count: 0, score: 0 };
-			const ratingAvg = aggregate.count > 0 ? aggregate.score / aggregate.count : 0;
+			const aggregate = aggregateMap.get(row.id) ?? { count: 0, average: 0 };
+			const ratingAvg = aggregate.average;
 			const reviewTotal = aggregate.count;
 			return {
 				...row,
