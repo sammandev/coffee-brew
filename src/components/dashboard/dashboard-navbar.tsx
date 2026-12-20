@@ -36,8 +36,8 @@ export function DashboardNavbar({
 }: DashboardNavbarProps) {
 	return (
 		<header className="sticky top-0 z-[60] border-b border-(--border) bg-(--surface-elevated)/96 px-4 py-3 backdrop-blur-sm sm:px-6">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div className="flex min-w-0 items-start gap-2">
+			<div className="flex items-center justify-between gap-3">
+				<div className="flex min-w-0 items-center gap-2">
 					<Button
 						type="button"
 						size="icon"
@@ -51,8 +51,8 @@ export function DashboardNavbar({
 					</Button>
 
 					<div className="min-w-0">
-						<p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">{appName}</p>
-						<h1 className="mt-1 truncate font-heading text-2xl text-(--espresso)">{title}</h1>
+						<p className="hidden text-xs font-semibold uppercase tracking-[0.16em] text-(--muted) sm:block">{appName}</p>
+						<h1 className="truncate font-heading text-lg text-(--espresso) sm:mt-1 sm:text-2xl">{title}</h1>
 					</div>
 				</div>
 
@@ -81,7 +81,7 @@ export function DashboardNavbar({
 					/>
 				</div>
 
-				<div className="flex items-center gap-2 lg:hidden">
+				<div className="flex shrink-0 items-center gap-2 lg:hidden">
 					<UserProfileMenu
 						accountRole={role}
 						avatarUrl={avatarUrl}

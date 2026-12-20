@@ -32,18 +32,30 @@ export default async function DashboardOverviewPage() {
 				</p>
 			</section>
 
-			<div className="grid gap-4 md:grid-cols-3">
-				<Card>
-					<CardTitle>{locale === "id" ? "Total Racikan" : "Total Brews"}</CardTitle>
-					<p className="mt-2 text-3xl font-bold text-(--espresso)">{(brewCount ?? 0).toLocaleString("en-US")}</p>
+			<div className="grid grid-cols-3 gap-2 sm:gap-4">
+				<Card className="p-3 sm:p-6">
+					<CardTitle className="text-xs font-semibold text-(--muted) font-sans sm:font-heading sm:text-xl sm:font-normal sm:text-(--espresso)">
+						{locale === "id" ? "Total Racikan" : "Total Brews"}
+					</CardTitle>
+					<p className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl text-(--espresso)">
+						{(brewCount ?? 0).toLocaleString("en-US")}
+					</p>
 				</Card>
-				<Card>
-					<CardTitle>{locale === "id" ? "Total Thread" : "Total Threads"}</CardTitle>
-					<p className="mt-2 text-3xl font-bold text-(--espresso)">{(threadCount ?? 0).toLocaleString("en-US")}</p>
+				<Card className="p-3 sm:p-6">
+					<CardTitle className="text-xs font-semibold text-(--muted) font-sans sm:font-heading sm:text-xl sm:font-normal sm:text-(--espresso)">
+						{locale === "id" ? "Total Thread" : "Total Threads"}
+					</CardTitle>
+					<p className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl text-(--espresso)">
+						{(threadCount ?? 0).toLocaleString("en-US")}
+					</p>
 				</Card>
-				<Card>
-					<CardTitle>{locale === "id" ? "Total Blog" : "Total Blog Posts"}</CardTitle>
-					<p className="mt-2 text-3xl font-bold text-(--espresso)">{(blogCount ?? 0).toLocaleString("en-US")}</p>
+				<Card className="p-3 sm:p-6">
+					<CardTitle className="text-xs font-semibold text-(--muted) font-sans sm:font-heading sm:text-xl sm:font-normal sm:text-(--espresso)">
+						{locale === "id" ? "Total Blog" : "Total Blog Posts"}
+					</CardTitle>
+					<p className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl text-(--espresso)">
+						{(blogCount ?? 0).toLocaleString("en-US")}
+					</p>
 				</Card>
 			</div>
 

@@ -33,19 +33,28 @@ export default async function MePage() {
 					<Badge>{t("nav.dashboard")}</Badge>
 					<h1 className="mt-2 font-heading text-4xl text-(--espresso)">{t("dashboard.title")}</h1>
 				</div>
-				<div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
-					<Link href="/me/collections" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
+				<div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
+					<Link
+						href="/me/collections"
+						className="inline-flex h-11 items-center justify-center rounded-full border bg-(--surface-elevated) px-4 text-center text-sm font-semibold transition hover:bg-(--sand)/25"
+					>
 						{locale === "id" ? "Koleksi" : "Collections"}
 					</Link>
-					<Link href="/brew-log" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
+					<Link
+						href="/brew-log"
+						className="inline-flex h-11 items-center justify-center rounded-full border bg-(--surface-elevated) px-4 text-center text-sm font-semibold transition hover:bg-(--sand)/25"
+					>
 						{locale === "id" ? "Catatan Seduh" : "Brew Log"}
 					</Link>
-					<Link href="/me/profile" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
+					<Link
+						href="/me/profile"
+						className="inline-flex h-11 items-center justify-center rounded-full border bg-(--surface-elevated) px-4 text-center text-sm font-semibold transition hover:bg-(--sand)/25"
+					>
 						{t("dashboard.profile")}
 					</Link>
 					<Link
 						href="/me/brews/new"
-						className="rounded-full bg-(--espresso) px-4 py-2 text-center text-sm font-semibold text-(--surface-elevated)"
+						className="col-span-3 inline-flex h-11 items-center justify-center rounded-full bg-(--espresso) px-5 text-center text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90 sm:order-last"
 					>
 						{t("dashboard.newBrew")}
 					</Link>
@@ -79,6 +88,12 @@ export default async function MePage() {
 							? "Buat resep pertamamu untuk mengisi dashboard."
 							: "Create your first recipe to populate your dashboard."}
 					</CardDescription>
+					<Link
+						href="/me/brews/new"
+						className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-(--espresso) px-5 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
+					>
+						{t("dashboard.newBrew")}
+					</Link>
 				</Card>
 			)}
 		</div>

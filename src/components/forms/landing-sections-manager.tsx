@@ -278,6 +278,15 @@ export function LandingSectionsManager({ sections }: { sections: SectionRow[] })
 						</tr>
 					</thead>
 					<tbody>
+						{sortedSections.length === 0 ? (
+							<tr>
+								<td colSpan={5} className="px-4 py-10 text-center text-(--muted)">
+									{locale === "id"
+										? "Belum ada section. Halaman depan memakai tampilan bawaan."
+										: "No sections yet. The landing page is using its default layout."}
+								</td>
+							</tr>
+						) : null}
 						{sortedSections.map((section) => {
 							const currentStatus = resolveStatus(section);
 							return (
