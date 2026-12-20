@@ -719,7 +719,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 								id="tags"
 								value={tags}
 								onChange={setTags}
-								placeholder={locale === "id" ? "v60, fruity, light-roast" : "v60, fruity, light-roast"}
+								placeholder="v60"
 								maxTags={10}
 								maxTagLength={32}
 								normalize={(tag) => tag.trim().toLowerCase()}
