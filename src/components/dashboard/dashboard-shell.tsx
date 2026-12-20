@@ -54,11 +54,11 @@ export function DashboardShell({
 	}, [pathname]);
 
 	return (
-		<div className="min-h-screen bg-[radial-gradient(circle_at_top_left,color-mix(in_oklab,var(--surface)_40%,transparent),transparent_45%),linear-gradient(180deg,color-mix(in_oklab,var(--background)_96%,var(--surface)_4%),var(--background))] text-foreground">
+		<div className="min-h-dvh bg-[radial-gradient(circle_at_top_left,color-mix(in_oklab,var(--surface)_40%,transparent),transparent_45%),linear-gradient(180deg,color-mix(in_oklab,var(--background)_96%,var(--surface)_4%),var(--background))] text-foreground">
 			<PresenceHeartbeat />
-			<div className="mx-auto flex w-full max-w-420 gap-4 px-3 py-4 sm:px-4 lg:px-6">
+			<div className="mx-auto flex w-full max-w-420 gap-4 lg:px-6 lg:py-4">
 				<DashboardSidebar locale={locale} onClose={() => setSidebarOpen(false)} open={sidebarOpen} role={role} />
-				<div className="flex h-[calc(100vh-2rem)] min-h-160 flex-1 flex-col overflow-hidden rounded-3xl border border-(--border) bg-(--surface) shadow-[0_20px_58px_-38px_var(--overlay)]">
+				<div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden bg-(--surface) lg:h-[calc(100dvh-2rem)] lg:min-h-160 lg:rounded-3xl lg:border lg:border-(--border) lg:shadow-(--shadow-raised)">
 					<DashboardNavbar
 						appName={appName}
 						avatarUrl={avatarUrl}
@@ -71,7 +71,12 @@ export function DashboardShell({
 						title={title}
 						userId={userId}
 					/>
-					<main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{children}</main>
+					<main
+						id="main"
+						className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8"
+					>
+						{children}
+					</main>
 					<DashboardFooter appName={appName} locale={locale} />
 				</div>
 			</div>

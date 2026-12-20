@@ -86,7 +86,17 @@ h3 {
 	outline-offset: 2px;
 }
 
+/* Unlayered on purpose, so it wins over utility classes without !important. */
 @media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms;
+		animation-iteration-count: 1;
+		transition-duration: 0.01ms;
+		scroll-behavior: auto;
+	}
+
 	.fade-up {
 		animation: none;
 	}

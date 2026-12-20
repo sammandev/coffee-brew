@@ -3,7 +3,14 @@ import { notFound } from "next/navigation";
 import { BrewMode } from "@/components/brew/brew-mode";
 import { getSessionContext } from "@/lib/auth";
 import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
-import { clampScaleFactor, generateFallbackSteps, scaleRecipe, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
+import {
+	clampScaleFactor,
+	formatMethodLabel,
+	generateFallbackSteps,
+	scaleRecipe,
+	toBrewSteps,
+	toPositiveNumber,
+} from "@/lib/brew-guide";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getBrewDetail } from "@/lib/queries";
 
@@ -61,7 +68,7 @@ export default async function BrewGuidePage({
 		<BrewMode
 			brewId={brew.id}
 			brewName={brew.name}
-			brewMethod={brew.brew_method}
+			brewMethod={formatMethodLabel(brew.brew_method)}
 			coffeeDoseGrams={recipe.coffeeDoseGrams}
 			waterGrams={recipe.waterGrams}
 			details={details}
