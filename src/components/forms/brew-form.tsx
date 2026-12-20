@@ -19,6 +19,7 @@ import { Select } from "@/components/ui/select";
 import { normalizeRecommendedMethods } from "@/lib/brew-catalog";
 import { type BrewStepRow, generateFallbackSteps, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { DEFAULT_BREW_IMAGE_URL, isManagedBrewImageUrl, resolveBrewImageUrl } from "@/lib/brew-images";
+import { BREW_METHODS, isListedBrewMethod, normalizeBrewMethod } from "@/lib/brew-methods";
 import type { BrewRecommendedMethod, BrewStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ interface BrewFormProps {
 }
 
 type ImageMode = "upload" | "url";
+const OTHER_METHOD = "__other__";
 const RECOMMENDED_METHOD_VALUES: BrewRecommendedMethod[] = ["espresso", "cold_brew", "pour_over"];
 
 function toTagInput(tags: string[] | null | undefined) {
@@ -87,7 +89,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 	const defaults = useMemo(
 		() => ({
 			name: initialValues?.name ?? "",
-			brewMethod: initialValues?.brew_method ?? "Pour Over",
+			brewMethod: normalizeBrewMethod(initialValues?.brew_method ?? "Pour Over"),
 			coffeeBeans: initialValues?.coffee_beans ?? "",
 			brandRoastery: initialValues?.brand_roastery ?? "",
 			waterType: initialValues?.water_type ?? "Filtered",
@@ -114,6 +116,8 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 	const [notes, setNotes] = useState(defaults.notes);
 	const [imageAlt, setImageAlt] = useState(defaults.imageAlt);
 	const [beanProcess, setBeanProcess] = useState(defaults.beanProcess);
+	const [brewMethod, setBrewMethod] = useState(defaults.brewMethod);
+	const [isCustomMethod, setIsCustomMethod] = useState(!isListedBrewMethod(defaults.brewMethod));
 	const [recommendedMethods, setRecommendedMethods] = useState<BrewRecommendedMethod[]>(defaults.recommendedMethods);
 	const [imageMode, setImageMode] = useState<ImageMode>(resolveDefaultImageMode(defaults.imageUrl));
 	const [imageUrlInput, setImageUrlInput] = useState(
@@ -150,6 +154,8 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 		setNotes(defaults.notes);
 		setImageAlt(defaults.imageAlt);
 		setBeanProcess(defaults.beanProcess);
+		setBrewMethod(defaults.brewMethod);
+		setIsCustomMethod(!isListedBrewMethod(defaults.brewMethod));
 		setRecommendedMethods(defaults.recommendedMethods);
 		setImageMode(nextMode);
 		setImageUrlInput(nextMode === "url" ? defaults.imageUrl : "");
@@ -342,7 +348,35 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					<div className="grid gap-4 md:grid-cols-2">
 						<div className="grid gap-2">
 							<Label htmlFor="brewMethod">{locale === "id" ? "Metode Seduh" : "Brew Method"}</Label>
-							<Input id="brewMethod" name="brewMethod" defaultValue={defaults.brewMethod} required />
+							<Select
+								id="brewMethod"
+								value={isCustomMethod ? OTHER_METHOD : brewMethod}
+								onChange={(event) => {
+									const next = event.target.value;
+									setIsCustomMethod(next === OTHER_METHOD);
+									setBrewMethod(next === OTHER_METHOD ? "" : next);
+								}}
+							>
+								{BREW_METHODS.map((method) => (
+									<option key={method} value={method}>
+										{method}
+									</option>
+								))}
+								<option value={OTHER_METHOD}>{locale === "id" ? "Lainnya" : "Other"}</option>
+							</Select>
+							{isCustomMethod ? (
+								<Input
+									id="brewMethodCustom"
+									aria-label={locale === "id" ? "Nama metode seduh" : "Brew method name"}
+									placeholder={locale === "id" ? "Tulis nama metode" : "Type the method name"}
+									value={brewMethod}
+									onChange={(event) => setBrewMethod(event.currentTarget.value)}
+									minLength={2}
+									maxLength={80}
+									required
+								/>
+							) : null}
+							<input type="hidden" name="brewMethod" value={brewMethod} />
 						</div>
 						<div className="grid gap-2">
 							<Label htmlFor="beanProcess">{locale === "id" ? "Proses Bean (Opsional)" : "Bean Process (Optional)"}</Label>

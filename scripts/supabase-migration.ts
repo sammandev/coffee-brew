@@ -156,6 +156,13 @@ function exitWithResult(result: SpawnSyncReturns<string>) {
 	process.exit(1);
 }
 
+/** Keeps the database password out of terminal and CI logs. */
+function redactDbUrl(args: string[]) {
+	return args.map((arg) =>
+		arg.replace(/(:\/\/[^:/@]+):[^@]*@/, "$1:***@").replace(/([?&]password=)[^&\s]*/gi, "$1***"),
+	);
+}
+
 function main() {
 	loadEnvFile(".env.local");
 	loadEnvFile(".env");
@@ -178,7 +185,7 @@ function main() {
 	const { commandArgs, globalArgs } = splitArguments(extraArgs);
 
 	const primaryArgs = ["exec", "supabase", ...globalArgs, ...command, "--db-url", dbUrl, ...commandArgs];
-	console.log(`[supabase-migration] Running: pnpm ${primaryArgs.join(" ")}`);
+	console.log(`[supabase-migration] Running: pnpm ${redactDbUrl(primaryArgs).join(" ")}`);
 	const primary = runPnpm(primaryArgs);
 	emitResult(primary);
 
@@ -200,7 +207,7 @@ function main() {
 		dbUrl,
 		...commandArgs,
 	];
-	console.log(`[supabase-migration] Running: pnpm ${fallbackArgs.join(" ")}`);
+	console.log(`[supabase-migration] Running: pnpm ${redactDbUrl(fallbackArgs).join(" ")}`);
 	const fallback = runPnpm(fallbackArgs);
 	emitResult(fallback);
 	exitWithResult(fallback);

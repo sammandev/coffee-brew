@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { type CatalogSortValue, normalizeCatalogSort } from "@/lib/brew-catalog";
+import { BREW_METHODS } from "@/lib/brew-methods";
 import { getMessage } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
@@ -253,7 +254,17 @@ export function CatalogSearchControls({
 					</div>
 					<div>
 						<Label htmlFor="catalog-advanced-method">{labels.method}</Label>
-						<Input id="catalog-advanced-method" value={method} onChange={(event) => setMethod(event.currentTarget.value)} />
+						<Input
+							id="catalog-advanced-method"
+							list="catalog-method-options"
+							value={method}
+							onChange={(event) => setMethod(event.currentTarget.value)}
+						/>
+						<datalist id="catalog-method-options">
+							{BREW_METHODS.map((option) => (
+								<option key={option} value={option} />
+							))}
+						</datalist>
 					</div>
 					<div>
 						<Label htmlFor="catalog-advanced-roastery">{labels.roastery}</Label>

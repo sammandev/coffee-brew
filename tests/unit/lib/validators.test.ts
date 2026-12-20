@@ -22,6 +22,26 @@ describe("brewSchema", () => {
 		expect(result.success).toBe(true);
 	});
 
+	it("stores a slug or loosely typed method as its listed label", () => {
+		const payload = {
+			name: "Morning V60",
+			coffeeBeans: "Ethiopia Heirloom",
+			brandRoastery: "Sunrise Roastery",
+			waterType: "Filtered",
+			waterPpm: 120,
+			temperature: 93,
+			temperatureUnit: "C",
+			grindSize: "Medium Fine",
+			brewTimeSeconds: 190,
+			brewerName: "Sam",
+			status: "draft",
+		};
+
+		expect(brewSchema.parse({ ...payload, brewMethod: "pour_over" }).brewMethod).toBe("Pour Over");
+		expect(brewSchema.parse({ ...payload, brewMethod: "french press" }).brewMethod).toBe("French Press");
+		expect(brewSchema.parse({ ...payload, brewMethod: "Vietnamese Phin" }).brewMethod).toBe("Vietnamese Phin");
+	});
+
 	it("rejects out-of-range ppm", () => {
 		const result = brewSchema.safeParse({
 			name: "Bad Brew",
