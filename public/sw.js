@@ -168,11 +168,16 @@ async function handleStaticRequest(request) {
 }
 
 async function findNavigationFallback(request) {
-	for (const cacheName of [CACHE_RECIPES, CACHE_PAGES]) {
-		const cache = await caches.open(cacheName);
-		const cached = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
-		if (cached) return cached;
-	}
+	const recipeCache = await caches.open(CACHE_RECIPES);
+	const exactRecipe = await recipeCache.match(request, { ignoreVary: true });
+	if (exactRecipe) return exactRecipe;
+
+	const pageCache = await caches.open(CACHE_PAGES);
+	const exactPage = await pageCache.match(request, { ignoreVary: true });
+	if (exactPage) return exactPage;
+
+	const recipeIgnoringSearch = await recipeCache.match(request, { ignoreSearch: true, ignoreVary: true });
+	if (recipeIgnoringSearch) return recipeIgnoringSearch;
 
 	const staticCache = await caches.open(CACHE_STATIC);
 	const offlinePage = await staticCache.match(OFFLINE_URL, { ignoreVary: true });

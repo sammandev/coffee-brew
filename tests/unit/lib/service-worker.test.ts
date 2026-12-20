@@ -29,11 +29,23 @@ class TestCache {
 		this.entries.set(normalized.url, { request: normalized, response: response.clone() });
 	}
 
-	async match(request: RequestInfo | URL) {
+	async match(request: RequestInfo | URL, options: CacheQueryOptions = {}) {
 		const normalized = this.toRequest(request);
 		this.matchCalls.push(this.name);
 		const entry = this.entries.get(normalized.url);
-		return entry?.response.clone();
+		if (entry) return entry.response.clone();
+
+		if (options.ignoreSearch) {
+			const requestUrl = new URL(normalized.url);
+			for (const candidate of this.entries.values()) {
+				const candidateUrl = new URL(candidate.request.url);
+				if (candidateUrl.origin === requestUrl.origin && candidateUrl.pathname === requestUrl.pathname) {
+					return candidate.response.clone();
+				}
+			}
+		}
+
+		return undefined;
 	}
 
 	async delete(request: RequestInfo | URL) {
@@ -307,16 +319,37 @@ describe("public service worker", () => {
 		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1"]);
 
 		cacheStorage.matchCalls.length = 0;
+		const guideRequest = makeRequest("/brew/recipe-1/guide?x=2", { mode: "navigate" });
+		await recipes.put("/brew/recipe-1/guide", new Response("saved guide"));
+		await pages.put("/brew/recipe-1/guide", new Response("page guide"));
+		response = await dispatchFetch(listeners.get("fetch"), guideRequest);
+		expect(await response.text()).toBe("saved guide");
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1"]);
+
+		cacheStorage.matchCalls.length = 0;
 		await pages.delete(request);
-		response = await dispatchFetch(listeners.get("fetch"), request);
+		await recipes.delete("/brew/recipe-1/guide");
+		await pages.delete("/brew/recipe-1/guide");
+		const queryRequest = makeRequest("/brew/recipe-1?x=2", { mode: "navigate" });
+		response = await dispatchFetch(listeners.get("fetch"), queryRequest);
 		expect(response.status).toBe(302);
 		expect(response.headers.get("location")).toBe(`${ORIGIN}/offline`);
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-static-v1"]);
+		expect(cacheStorage.matchCalls).toEqual([
+			"cb-recipes-v1",
+			"cb-pages-v1",
+			"cb-recipes-v1",
+			"cb-static-v1",
+		]);
 
 		cacheStorage.matchCalls.length = 0;
 		response = await dispatchFetch(listeners.get("fetch"), makeRequest("/offline", { mode: "navigate" }));
 		expect(await response.text()).toBe("offline");
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-static-v1"]);
+		expect(cacheStorage.matchCalls).toEqual([
+			"cb-recipes-v1",
+			"cb-pages-v1",
+			"cb-recipes-v1",
+			"cb-static-v1",
+		]);
 	});
 
 	it("saves both recipe pages, referenced static assets, and the offline index", async () => {
