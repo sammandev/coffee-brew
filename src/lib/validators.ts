@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BREW_STEP_KINDS, MAX_LOGGED_DOSE_GRAMS, MAX_LOGGED_WATER_GRAMS } from "@/lib/brew-guide";
+import { normalizeBrewMethod } from "@/lib/brew-methods";
 import { FORUM_REACTION_TYPES, FORUM_THREAD_SORT_VALUES } from "@/lib/constants";
 
 export const brewStepSchema = z.object({
@@ -22,7 +23,7 @@ export const brewSessionSchema = z.object({
 
 export const brewSchema = z.object({
 	name: z.string().trim().min(2).max(120),
-	brewMethod: z.string().trim().min(2).max(80),
+	brewMethod: z.string().trim().min(2).max(80).transform(normalizeBrewMethod),
 	beanProcess: z.string().trim().max(120).nullable().optional(),
 	coffeeBeans: z.string().trim().min(2).max(120),
 	brandRoastery: z.string().trim().min(2).max(120),
