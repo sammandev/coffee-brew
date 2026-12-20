@@ -11,6 +11,7 @@ import { getSessionContext } from "@/lib/auth";
 import { FORUM_REACTION_TYPES, type ForumReactionType } from "@/lib/constants";
 import { getServerI18n } from "@/lib/i18n/server";
 import { isOnlineByLastActive } from "@/lib/presence";
+import { summarizeStarRatings } from "@/lib/rating";
 import { clampPlainText } from "@/lib/rich-text";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { buildHighestBadgeMap, resolveUserDisplayName } from "@/lib/user-identity";
@@ -266,26 +267,20 @@ export default async function PublicProfilePage({ params, searchParams }: Public
 		const brewIds = (brewRows ?? []).map((brewRow) => String(brewRow.id));
 		const { data: brewReviewRows } =
 			brewIds.length > 0
-				? await supabaseAdmin.from("brew_reviews").select("brew_id, overall").in("brew_id", brewIds).limit(600)
-				: { data: [] as Array<{ brew_id: string; overall: number }> };
+				? await supabaseAdmin.from("brew_reviews").select("brew_id, star_rating").in("brew_id", brewIds).limit(600)
+				: { data: [] as Array<{ brew_id: string; star_rating: number | null }> };
 
-		const aggregateByBrewId = new Map<string, { count: number; score: number }>();
-		for (const reviewRow of brewReviewRows ?? []) {
-			const current = aggregateByBrewId.get(reviewRow.brew_id) ?? { count: 0, score: 0 };
-			current.count += 1;
-			current.score += Number(reviewRow.overall);
-			aggregateByBrewId.set(reviewRow.brew_id, current);
-		}
+		const aggregateByBrewId = summarizeStarRatings(brewReviewRows ?? []);
 
 		brews = (brewRows ?? []).map((brewRow) => {
-			const aggregate = aggregateByBrewId.get(String(brewRow.id)) ?? { count: 0, score: 0 };
+			const aggregate = aggregateByBrewId.get(String(brewRow.id)) ?? { count: 0, average: 0 };
 			return {
 				id: String(brewRow.id),
 				name: String(brewRow.name ?? ""),
 				brew_method: String(brewRow.brew_method ?? ""),
 				status: String(brewRow.status ?? "published"),
 				created_at: String(brewRow.created_at ?? new Date().toISOString()),
-				rating_avg: aggregate.count > 0 ? aggregate.score / aggregate.count : 0,
+				rating_avg: aggregate.average,
 				review_count: aggregate.count,
 			};
 		});

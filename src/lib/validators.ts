@@ -1,5 +1,24 @@
 import { z } from "zod";
+import { BREW_STEP_KINDS, MAX_LOGGED_DOSE_GRAMS, MAX_LOGGED_WATER_GRAMS } from "@/lib/brew-guide";
 import { FORUM_REACTION_TYPES, FORUM_THREAD_SORT_VALUES } from "@/lib/constants";
+
+export const brewStepSchema = z.object({
+	kind: z.enum(BREW_STEP_KINDS).default("pour"),
+	title: z.string().trim().min(1).max(80),
+	instruction: z.string().trim().max(600).default(""),
+	durationSeconds: z.number().int().min(0).max(86400),
+	waterGrams: z.number().positive().max(20000).nullable().optional(),
+});
+
+export const brewSessionSchema = z.object({
+	brewId: z.string().uuid(),
+	// Scaled batches can exceed a recipe's own limits, so these follow the column capacity.
+	coffeeDoseGrams: z.number().positive().max(MAX_LOGGED_DOSE_GRAMS).nullable().optional(),
+	waterGrams: z.number().positive().max(MAX_LOGGED_WATER_GRAMS).nullable().optional(),
+	durationSeconds: z.number().int().min(0).max(172800),
+	rating: z.number().int().min(1).max(5).nullable().optional(),
+	notes: z.string().trim().max(2000).optional(),
+});
 
 export const brewSchema = z.object({
 	name: z.string().trim().min(2).max(120),
@@ -13,7 +32,11 @@ export const brewSchema = z.object({
 	temperatureUnit: z.enum(["C", "F"]).default("C"),
 	grindSize: z.string().trim().min(1).max(80),
 	grindClicks: z.number().int().min(0).max(200).nullable().optional(),
-	brewTimeSeconds: z.number().int().min(10).max(7200),
+	brewTimeSeconds: z.number().int().min(10).max(86400),
+	coffeeDoseGrams: z.number().positive().max(2000).nullable().optional(),
+	waterGrams: z.number().positive().max(20000).nullable().optional(),
+	yieldServings: z.number().int().min(1).max(50).nullable().optional(),
+	steps: z.array(brewStepSchema).max(20).default([]),
 	brewerName: z.string().trim().min(2).max(120).optional(),
 	notes: z.string().trim().max(30000).optional(),
 	imageUrl: z.string().trim().url().max(2000).nullable().optional(),

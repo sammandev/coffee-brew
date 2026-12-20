@@ -81,6 +81,7 @@ export async function SiteHeader() {
 								avatarUrl={profile?.avatar_url ?? null}
 								labels={{
 									dashboard: t("nav.dashboard"),
+									brewLog: t("nav.brewLog"),
 									profileSettings: t("nav.profileSettings"),
 									signOut: t("nav.signout"),
 								}}
@@ -98,6 +99,7 @@ export async function SiteHeader() {
 							avatarUrl={profile?.avatar_url ?? null}
 							labels={{
 								dashboard: t("nav.dashboard"),
+								brewLog: t("nav.brewLog"),
 								profileSettings: t("nav.profileSettings"),
 								signOut: t("nav.signout"),
 							}}

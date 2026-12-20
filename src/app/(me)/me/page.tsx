@@ -36,6 +36,9 @@ export default async function MePage() {
 					<Link href="/me/collections" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
 						{locale === "id" ? "Koleksi" : "Collections"}
 					</Link>
+					<Link href="/brew-log" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
+						{locale === "id" ? "Catatan Seduh" : "Brew Log"}
+					</Link>
 					<Link href="/me/profile" className="rounded-full border px-4 py-2 text-center text-sm font-semibold">
 						{t("dashboard.profile")}
 					</Link>

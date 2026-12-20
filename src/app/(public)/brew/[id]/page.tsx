@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BrewGuidePanel } from "@/components/brew/brew-guide-panel";
 import { BrewReviewsLiveRefresh } from "@/components/brew/brew-reviews-live-refresh";
 import { MethodRecommendationChips } from "@/components/brew/method-recommendation-chips";
 import { RecentReviewsSection } from "@/components/brew/recent-reviews-section";
@@ -12,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { getSessionContext } from "@/lib/auth";
 import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
+import { formatClock, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage, getStatusBadgeProps } from "@/lib/i18n/messages";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -30,7 +32,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 	const [session, supabase] = await Promise.all([getSessionContext(), createSupabaseServerClient()]);
 	const canReadUnpublished = canReadUnpublishedBrew(session?.role);
 	const detail = await getBrewDetail(id, { includeUnpublished: canReadUnpublished });
-	const { brew, reviews, aggregate } = detail;
+	const { brew, reviews, aggregate, steps: stepRows } = detail;
 
 	if (!brew || !canAccessBrew(brew.status, session?.role)) {
 		notFound();
@@ -137,7 +139,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 		{ label: m("brew.temperature"), value: `${brew.temperature} ${brew.temperature_unit}` },
 		{ label: m("brew.grindSize"), value: brew.grind_size },
 		{ label: m("brew.grindClicks"), value: brew.grind_clicks ?? "N/A" },
-		{ label: m("brew.brewTime"), value: `${brew.brew_time_seconds}s` },
+		{ label: m("brew.brewTime"), value: formatClock(brew.brew_time_seconds) },
 		{ label: m("brew.updated"), value: formatDate(brew.updated_at, locale) },
 	];
 
@@ -281,6 +283,17 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 					</div>
 				</div>
 			</div>
+
+			<BrewGuidePanel
+				brewId={brew.id}
+				brewMethod={brew.brew_method}
+				brewTimeSeconds={brew.brew_time_seconds}
+				coffeeDoseGrams={toPositiveNumber(brew.coffee_dose_grams)}
+				waterGrams={toPositiveNumber(brew.water_grams)}
+				yieldServings={toPositiveNumber(brew.yield_servings)}
+				storedSteps={toBrewSteps(stepRows)}
+				locale={locale}
+			/>
 
 			{/* Recipe + Rating cards */}
 			<div className="grid gap-6 lg:grid-cols-2">

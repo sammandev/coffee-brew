@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/components/auth-guard";
 import { BrewForm } from "@/components/forms/brew-form";
 import { Card } from "@/components/ui/card";
+import { loadBrewSteps } from "@/lib/brew-steps";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -19,6 +20,7 @@ export default async function DashboardEditBrewPage({ params }: { params: Promis
 	if (!brew) {
 		notFound();
 	}
+	const steps = await loadBrewSteps(supabase, id);
 
 	const isOwner = brew.owner_id === session.userId;
 	const isSuperuser = session.role === "superuser";
@@ -32,7 +34,7 @@ export default async function DashboardEditBrewPage({ params }: { params: Promis
 				<p className="text-(--muted)">
 					{locale === "id" ? "Anda dapat mengubah detail brew ini secara penuh." : "You can fully edit this brew details."}
 				</p>
-				<BrewForm mode="edit" brewId={id} initialValues={brew} redirectPath="/dashboard/brews" />
+				<BrewForm mode="edit" brewId={id} initialValues={brew} initialSteps={steps} redirectPath="/dashboard/brews" />
 			</div>
 		);
 	}

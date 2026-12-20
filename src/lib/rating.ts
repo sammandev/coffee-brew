@@ -52,3 +52,22 @@ export function aggregateRatings(
 		total: reviews.length,
 	};
 }
+
+/** The public score is the mean of star ratings; reviews without stars still count as reviews. */
+export function summarizeStarRatings(rows: Array<{ brew_id: string; star_rating: number | string | null }>) {
+	const sums = new Map<string, { count: number; starSum: number; starCount: number }>();
+	for (const row of rows) {
+		const current = sums.get(row.brew_id) ?? { count: 0, starSum: 0, starCount: 0 };
+		current.count += 1;
+		if (row.star_rating != null) {
+			current.starSum += Number(row.star_rating);
+			current.starCount += 1;
+		}
+		sums.set(row.brew_id, current);
+	}
+	const summary = new Map<string, { count: number; average: number }>();
+	for (const [brewId, value] of sums) {
+		summary.set(brewId, { count: value.count, average: value.starCount > 0 ? value.starSum / value.starCount : 0 });
+	}
+	return summary;
+}
