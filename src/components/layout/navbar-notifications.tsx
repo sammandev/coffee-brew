@@ -3,7 +3,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { cn, formatDate } from "@/lib/utils";
@@ -70,6 +70,7 @@ function normalizeNotification(row: Record<string, unknown>): NotificationItem |
 }
 
 export function NavbarNotifications({ userId, mobile = false }: NavbarNotificationsProps) {
+	const instanceId = useId();
 	const { locale, t } = useAppPreferences();
 	const router = useRouter();
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -184,7 +185,7 @@ export function NavbarNotifications({ userId, mobile = false }: NavbarNotificati
 			notificationsChannelRef.current = null;
 		}
 		const channel = supabase
-			.channel(`notifications:${userId}`)
+			.channel(`notifications:${userId}:${instanceId}`)
 			.on(
 				"postgres_changes",
 				{ event: "INSERT", schema: "public", table: "user_notifications", filter: `recipient_id=eq.${userId}` },
@@ -273,7 +274,7 @@ export function NavbarNotifications({ userId, mobile = false }: NavbarNotificati
 			notificationsChannelRef.current = null;
 			void supabase.removeChannel(channel);
 		};
-	}, [loadNotifications, open, reconcileUnreadCount, userId, view]);
+	}, [instanceId, loadNotifications, open, reconcileUnreadCount, userId, view]);
 
 	async function markOneAsRead(notificationId: string) {
 		const response = await fetch(`/api/notifications/${notificationId}/read`, {
