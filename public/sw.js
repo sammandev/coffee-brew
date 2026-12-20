@@ -104,7 +104,7 @@ async function cacheStaticAssetsFromHtml(html) {
 async function precacheOfflinePage() {
 	try {
 		const response = await fetch(new URL(OFFLINE_URL, self.location.origin).href, {
-			credentials: "same-origin",
+			credentials: "omit",
 			headers: { Accept: "text/html" },
 		});
 		if (!response.ok) return;

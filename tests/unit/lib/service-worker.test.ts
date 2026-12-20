@@ -229,6 +229,10 @@ describe("public service worker", () => {
 		expect(await staticCache.match("/coffee-brew-logo.svg")).toBeTruthy();
 		expect(await staticCache.match("/_next/static/chunks/offline.js")).toBeTruthy();
 		expect(self.skipWaiting).toHaveBeenCalledOnce();
+		expect(fetchStub).toHaveBeenCalledWith(
+			`${ORIGIN}/offline`,
+			expect.objectContaining({ credentials: "omit" }),
+		);
 
 		await dispatchTask(listeners.get("activate"));
 
