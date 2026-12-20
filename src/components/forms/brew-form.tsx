@@ -331,6 +331,8 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 	// A required field on a hidden stage cannot show its message, so open that stage and ask again.
 	function onInvalidField(event: React.FormEvent<HTMLFormElement>) {
 		const field = event.target as HTMLInputElement;
+		// The browser reports every invalid field in order. Only the first one decides which stage opens.
+		if (field !== formRef.current?.querySelector(":is(input, select, textarea):invalid")) return;
 		const fieldStage = Number(field.closest<HTMLElement>("[data-stage]")?.dataset.stage ?? stage);
 		if (fieldStage === stage) return;
 		event.preventDefault();
