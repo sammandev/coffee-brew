@@ -23,8 +23,10 @@ export async function notifyMentions(params: {
 	linkPath: string;
 	title: string;
 	metadata?: Record<string, unknown>;
+	excludeHandles?: string[];
 }) {
-	const handles = extractMentionHandles(params.content);
+	const excludedHandles = new Set((params.excludeHandles ?? []).map((handle) => handle.toLowerCase()));
+	const handles = extractMentionHandles(params.content).filter((handle) => !excludedHandles.has(handle));
 	if (handles.length === 0) return;
 
 	const supabase = await createSupabaseServerClient();

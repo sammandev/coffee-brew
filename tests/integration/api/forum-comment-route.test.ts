@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/forum/comments/[commentId]/route";
 
 const mockRequirePermission = vi.fn();
-const mockNotifyMentions = vi.fn();
+const mockCreateNotifications = vi.fn();
 const mockRevalidatePublicCache = vi.fn();
 const mockIsSuspiciousForumContent = vi.fn();
+const mockMentionProfileLookups: string[][] = [];
+let mockMentionProfiles: Array<{ id: string; mention_handle: string }>;
 let mockComment: {
 	id: string;
 	thread_id: string;
@@ -25,6 +27,7 @@ const mockFrom = vi.fn((table: string) => {
 		insert: vi.fn(),
 		update: vi.fn(),
 		eq: vi.fn(),
+		in: vi.fn(),
 		maybeSingle: vi.fn(),
 		single: vi.fn(),
 	};
@@ -33,6 +36,13 @@ const mockFrom = vi.fn((table: string) => {
 	query.update.mockImplementation((fields: Record<string, unknown>) => {
 		mockUpdatedFields = fields;
 		return query;
+	});
+	query.in.mockImplementation(async (_column: string, handles: string[]) => {
+		mockMentionProfileLookups.push(handles);
+		return {
+			data: mockMentionProfiles.filter((profile) => handles.includes(profile.mention_handle)),
+			error: null,
+		};
 	});
 	query.insert.mockImplementation((row: Record<string, unknown>) => {
 		mockInsertedReports.push(row);
@@ -55,12 +65,12 @@ vi.mock("@/lib/guards", () => ({
 	requirePermission: (...args: unknown[]) => mockRequirePermission(...args),
 }));
 
-vi.mock("@/lib/forum-mentions", () => ({
-	notifyMentions: (...args: unknown[]) => mockNotifyMentions(...args),
-}));
-
 vi.mock("@/lib/forum-spam", () => ({
 	isSuspiciousForumContent: (...args: unknown[]) => mockIsSuspiciousForumContent(...args),
+}));
+
+vi.mock("@/lib/notifications", () => ({
+	createNotifications: (...args: unknown[]) => mockCreateNotifications(...args),
 }));
 
 vi.mock("@/lib/cache-invalidation", () => ({
@@ -86,9 +96,12 @@ function patch(content: unknown) {
 describe("PATCH /api/forum/comments/[commentId]", () => {
 	beforeEach(() => {
 		mockRequirePermission.mockReset();
-		mockNotifyMentions.mockReset();
+		mockCreateNotifications.mockReset();
+		mockCreateNotifications.mockResolvedValue(undefined);
 		mockRevalidatePublicCache.mockReset();
 		mockFrom.mockClear();
+		mockMentionProfileLookups.length = 0;
+		mockMentionProfiles = [{ id: "mentioned-1", mention_handle: "coffee_pal" }];
 		mockComment = {
 			id: "comment-1",
 			thread_id: "thread-1",
@@ -110,7 +123,6 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 			}
 			return { context: { userId: "owner-1", role: "user" } };
 		});
-		mockNotifyMentions.mockResolvedValue(undefined);
 	});
 
 	it("returns 401 for signed-out users", async () => {
@@ -139,7 +151,7 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 	});
 
 	it("allows the comment owner to update content", async () => {
-		const response = await patch("<p>Updated comment</p>");
+		const response = await patch("<p>Updated @coffee_pal</p>");
 		const body = (await response.json()) as {
 			comment: {
 				content: string;
@@ -150,21 +162,36 @@ describe("PATCH /api/forum/comments/[commentId]", () => {
 		};
 
 		expect(response.status).toBe(200);
-		expect(body.comment.content).toBe("<p>Updated comment</p>");
+		expect(body.comment.content).toBe("<p>Updated @coffee_pal</p>");
 		expect(body.comment).toMatchObject({
 			parent_comment_id: null,
 			created_at: "2026-01-01T00:00:00.000Z",
 			updated_at: "2026-01-01T00:00:00.000Z",
 		});
-		expect(mockUpdatedFields).toEqual({ content: "<p>Updated comment</p>" });
-		expect(mockNotifyMentions).toHaveBeenCalledWith(
-			expect.objectContaining({
+		expect(mockUpdatedFields).toEqual({ content: "<p>Updated @coffee_pal</p>" });
+		expect(mockCreateNotifications).toHaveBeenCalledWith([
+			{
+				recipientId: "mentioned-1",
+				actorId: "owner-1",
+				eventType: "mention",
 				title: "Comment Owner mentioned you in a reply",
+				body: "Comment Owner mentioned you in a discussion.",
 				linkPath: "/forum/thread-1#comment-comment-1",
-				metadata: { thread_id: "thread-1", comment_id: "comment-1", updated: true },
-			}),
-		);
+				metadata: { thread_id: "thread-1", comment_id: "comment-1", updated: true, mention: true },
+			},
+		]);
 		expect(mockRevalidatePublicCache).toHaveBeenCalled();
+	});
+
+	it("does not notify a handle that was already mentioned", async () => {
+		if (!mockComment) throw new Error("Comment mock was not initialized");
+		mockComment = { ...mockComment, content: "<p>Existing @coffee_pal mention</p>" };
+
+		const response = await patch("<p>Edited text with @coffee_pal</p>");
+
+		expect(response.status).toBe(200);
+		expect(mockMentionProfileLookups).toEqual([]);
+		expect(mockCreateNotifications).not.toHaveBeenCalled();
 	});
 
 	it("returns 403 when another user tries to edit the comment", async () => {

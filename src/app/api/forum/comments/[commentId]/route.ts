@@ -1,7 +1,7 @@
 import { apiError, apiOk } from "@/lib/api";
 import { revalidatePublicCache } from "@/lib/cache-invalidation";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { notifyMentions } from "@/lib/forum-mentions";
+import { extractMentionHandles, notifyMentions } from "@/lib/forum-mentions";
 import { isSuspiciousForumContent } from "@/lib/forum-spam";
 import { requirePermission } from "@/lib/guards";
 import { sanitizeForStorage, validatePlainTextLength } from "@/lib/rich-text";
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 	const supabase = await createSupabaseServerClient();
 	const { data: comment } = await supabase
 		.from("forum_comments")
-		.select("id, thread_id, author_id, status, parent_comment_id")
+		.select("id, thread_id, author_id, status, content, parent_comment_id")
 		.eq("id", commentId)
 		.maybeSingle();
 	if (!comment) {
@@ -86,6 +86,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
 			actorId: permission.context.userId,
 			actorName,
 			content: parsed.data.content,
+			excludeHandles: extractMentionHandles(comment.content),
 			title: `${actorName} mentioned you in a reply`,
 			linkPath: `/forum/${comment.thread_id}#comment-${comment.id}`,
 			metadata: { thread_id: comment.thread_id, comment_id: comment.id, updated: true },
