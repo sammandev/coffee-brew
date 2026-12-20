@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
 	type BrewStep,
@@ -25,6 +25,7 @@ interface BrewGuidePanelProps {
 	yieldServings: number | null;
 	storedSteps: BrewStep[];
 	locale: "en" | "id";
+	offlineAction?: ReactNode;
 }
 
 const PRESETS = [0.5, 1, 2, 3];
@@ -38,6 +39,7 @@ export function BrewGuidePanel({
 	yieldServings,
 	storedSteps,
 	locale,
+	offlineAction,
 }: BrewGuidePanelProps) {
 	const copy = getBrewGuideCopy(locale);
 	const [factor, setFactor] = useState(1);
@@ -83,15 +85,18 @@ export function BrewGuidePanel({
 						</p>
 					) : null}
 				</div>
-				<Link
-					href={`/brew/${brewId}/guide${factor === 1 ? "" : `?x=${factor}`}`}
-					className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--espresso) px-6 text-base font-semibold text-(--surface-elevated) transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 sm:w-auto"
-				>
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-						<path d="M8 5v14l11-7z" />
-					</svg>
-					{copy.startBrewing}
-				</Link>
+				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+					{offlineAction}
+					<Link
+						href={`/brew/${brewId}/guide${factor === 1 ? "" : `?x=${factor}`}`}
+						className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--espresso) px-6 text-base font-semibold text-(--surface-elevated) transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 sm:w-auto"
+					>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+							<path d="M8 5v14l11-7z" />
+						</svg>
+						{copy.startBrewing}
+					</Link>
+				</div>
 			</div>
 
 			<dl className="flex flex-wrap border-b">

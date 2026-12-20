@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getSiteSettings } from "@/lib/site-settings";
 
@@ -26,6 +27,7 @@ export async function SiteFooter() {
 					<p className="text-(--muted)">
 						{locale === "id" ? settings.footer_description_id : settings.footer_description_en}
 					</p>
+					<InstallAppButton locale={locale} />
 				</div>
 
 				<div>
