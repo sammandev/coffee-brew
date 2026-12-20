@@ -3,7 +3,9 @@ import { vi } from "vitest";
 import { UserProfileMenu } from "@/components/layout/user-profile-menu";
 
 let mockedPathname = "/";
-const mockPostToServiceWorker = vi.fn();
+const { mockPostToServiceWorker } = vi.hoisted(() => ({
+	mockPostToServiceWorker: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
 	usePathname: () => mockedPathname,

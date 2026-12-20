@@ -8,7 +8,9 @@ const mockPush = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockSignInWithOtp = vi.fn();
 const mockSignInWithOAuth = vi.fn();
-const mockPostToServiceWorker = vi.fn();
+const { mockPostToServiceWorker } = vi.hoisted(() => ({
+	mockPostToServiceWorker: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({

@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import { ProfileAccountDeleteForm } from "@/components/forms/profile-account-delete-form";
 
-const mockPostToServiceWorker = vi.fn();
+const { mockPostToServiceWorker } = vi.hoisted(() => ({
+	mockPostToServiceWorker: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({
@@ -49,10 +51,7 @@ describe("ProfileAccountDeleteForm", () => {
 	}
 
 	it("does not clear offline data when sign-out fails", async () => {
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce({ ok: true })
-			.mockResolvedValueOnce({ ok: false });
+		const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false });
 		vi.stubGlobal("fetch", fetchMock);
 
 		await confirmDeletion();

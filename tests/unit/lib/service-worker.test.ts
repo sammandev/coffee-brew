@@ -217,6 +217,8 @@ describe("public service worker", () => {
 			"/collections/share/shared-token",
 			"/users/user-1",
 			"/forum/thread-1",
+			"/catalog/compare",
+			"/blog/coffee-bloom",
 		];
 
 		for (const path of excludedPaths) {
@@ -261,10 +263,7 @@ describe("public service worker", () => {
 		expect(await staticCache.match("/coffee-brew-logo.svg")).toBeTruthy();
 		expect(await staticCache.match("/_next/static/chunks/offline.js")).toBeTruthy();
 		expect(self.skipWaiting).toHaveBeenCalledOnce();
-		expect(fetchStub).toHaveBeenCalledWith(
-			`${ORIGIN}/offline`,
-			expect.objectContaining({ credentials: "omit" }),
-		);
+		expect(fetchStub).toHaveBeenCalledWith(`${ORIGIN}/offline`, expect.objectContaining({ credentials: "omit" }));
 
 		await dispatchTask(listeners.get("activate"));
 
@@ -349,22 +348,12 @@ describe("public service worker", () => {
 		response = await dispatchFetch(listeners.get("fetch"), queryRequest);
 		expect(response.status).toBe(302);
 		expect(response.headers.get("location")).toBe(`${ORIGIN}/offline`);
-		expect(cacheStorage.matchCalls).toEqual([
-			"cb-recipes-v1",
-			"cb-pages-v1",
-			"cb-recipes-v1",
-			"cb-static-v1",
-		]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1", "cb-static-v1"]);
 
 		cacheStorage.matchCalls.length = 0;
 		response = await dispatchFetch(listeners.get("fetch"), makeRequest("/offline", { mode: "navigate" }));
 		expect(await response.text()).toBe("offline");
-		expect(cacheStorage.matchCalls).toEqual([
-			"cb-recipes-v1",
-			"cb-pages-v1",
-			"cb-recipes-v1",
-			"cb-static-v1",
-		]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1", "cb-static-v1"]);
 	});
 
 	it("saves both recipe pages, referenced static assets, and the offline index", async () => {

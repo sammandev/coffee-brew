@@ -29,6 +29,8 @@ function isExcludedPath(pathname) {
 	if (pathname === "/collections" || pathname.startsWith("/collections/")) return true;
 	if (pathname === "/users" || pathname.startsWith("/users/")) return true;
 	if (pathname === "/forum" || pathname.startsWith("/forum/")) return true;
+	if (pathname === "/catalog/compare" || pathname.startsWith("/catalog/compare/")) return true;
+	if (pathname === "/blog" || pathname.startsWith("/blog/")) return true;
 	return false;
 }
 
