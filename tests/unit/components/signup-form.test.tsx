@@ -60,18 +60,29 @@ describe("SignupForm", () => {
 		);
 	});
 
-	it("clears offline user data after a successful sign-up", async () => {
-		mockSignUp.mockResolvedValue({ error: null });
+	function submitSignup() {
 		render(<SignupForm />);
-
 		fireEvent.change(screen.getByLabelText("Display Name"), { target: { value: "Brew User" } });
 		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "brew@example.com" } });
 		fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
 		fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+	}
+
+	it("clears offline user data when sign-up starts a session", async () => {
+		mockSignUp.mockResolvedValue({ data: { session: { access_token: "token" } }, error: null });
+		submitSignup();
 
 		await waitFor(() => {
 			expect(mockPostToServiceWorker).toHaveBeenCalledWith({ type: "clear-user-data" });
 		});
+	});
+
+	it("keeps offline data when sign-up still needs email confirmation", async () => {
+		mockSignUp.mockResolvedValue({ data: { session: null }, error: null });
+		submitSignup();
+
+		await screen.findByText("Account created. Check your email for verification link.");
+		expect(mockPostToServiceWorker).not.toHaveBeenCalled();
 	});
 
 	afterEach(() => {

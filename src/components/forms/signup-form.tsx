@@ -63,7 +63,7 @@ export function SignupForm({ enableGoogleLogin = true }: SignupFormProps) {
 		}
 
 		const supabase = createSupabaseBrowserClient();
-		const { error: signUpError } = await supabase.auth.signUp({
+		const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
 			email: normalizedEmail,
 			password,
 			options: {
@@ -80,7 +80,9 @@ export function SignupForm({ enableGoogleLogin = true }: SignupFormProps) {
 			return;
 		}
 
-		void postToServiceWorker({ type: "clear-user-data" });
+		if (signUpData?.session) {
+			void postToServiceWorker({ type: "clear-user-data" });
+		}
 
 		if (newsletterOptIn) {
 			await fetch("/api/newsletter/subscribe", {
