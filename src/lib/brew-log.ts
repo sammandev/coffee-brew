@@ -46,10 +46,17 @@ export function summarizeBrewLog(sessions: LoggedBrew[]) {
 	};
 }
 
-/** Batch size of a past brew relative to the recipe as it is written now, for the guide's `x` parameter. */
-export function repeatFactor(sessionDose: unknown, recipeDose: unknown) {
-	const logged = toPositiveNumber(sessionDose);
-	const written = toPositiveNumber(recipeDose);
+type Amounts = { coffee_dose_grams: unknown; water_grams: unknown };
+
+/**
+ * Batch size of a past brew relative to the recipe as it is written now, for the guide's `x` parameter.
+ * Water is the larger number, so its ratio loses the least to the rounding of the logged amounts.
+ */
+export function repeatFactor(session: Amounts, recipe: Amounts | undefined) {
+	const loggedWater = toPositiveNumber(session.water_grams);
+	const writtenWater = toPositiveNumber(recipe?.water_grams);
+	const logged = loggedWater && writtenWater ? loggedWater : toPositiveNumber(session.coffee_dose_grams);
+	const written = loggedWater && writtenWater ? writtenWater : toPositiveNumber(recipe?.coffee_dose_grams);
 	if (!logged || !written) return 1;
 	return Math.round((logged / written) * 10000) / 10000;
 }
