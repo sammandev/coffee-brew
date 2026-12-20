@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrewGuidePanel } from "@/components/brew/brew-guide-panel";
 import { BrewReviewsLiveRefresh } from "@/components/brew/brew-reviews-live-refresh";
+import { GuideCompletenessHint } from "@/components/brew/guide-completeness-hint";
 import { MethodRecommendationChips } from "@/components/brew/method-recommendation-chips";
 import { RecentReviewsSection } from "@/components/brew/recent-reviews-section";
 import { WishlistToggleButton } from "@/components/brew/wishlist-toggle-button";
@@ -13,7 +14,7 @@ import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { getSessionContext } from "@/lib/auth";
 import { canAccessBrew, shouldReadUnpublishedBrew } from "@/lib/brew-access";
-import { formatClock, formatMethodLabel, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
+import { formatClock, formatMethodLabel, missingGuideParts, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage, getStatusBadgeProps } from "@/lib/i18n/messages";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -293,6 +294,18 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 					</div>
 				</div>
 			</div>
+
+			{session && session.userId === brew.owner_id ? (
+				<GuideCompletenessHint
+					editHref={session.role === "user" ? `/me/brews/${brew.id}/edit` : `/dashboard/brews/${brew.id}/edit`}
+					locale={locale}
+					missing={missingGuideParts({
+						coffeeDoseGrams: toPositiveNumber(brew.coffee_dose_grams),
+						waterGrams: toPositiveNumber(brew.water_grams),
+						stepCount: stepRows.length,
+					})}
+				/>
+			) : null}
 
 			<BrewGuidePanel
 				brewId={brew.id}

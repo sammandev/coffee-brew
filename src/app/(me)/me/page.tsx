@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireRole } from "@/components/auth-guard";
+import { GuideCompletenessHint } from "@/components/brew/guide-completeness-hint";
 import { ForumBreadcrumbs } from "@/components/forum/forum-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { formatMethodLabel } from "@/lib/brew-guide";
+import { formatMethodLabel, missingGuideParts, toPositiveNumber } from "@/lib/brew-guide";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -17,10 +18,16 @@ export default async function MePage() {
 
 	const { data: brews } = await supabase
 		.from("brews")
-		.select("id, name, status, brew_method, updated_at")
+		.select("id, name, status, brew_method, updated_at, coffee_dose_grams, water_grams")
 		.eq("owner_id", session.userId)
 		.order("updated_at", { ascending: false })
 		.limit(20);
+	const brewIds = (brews ?? []).map((brew) => brew.id);
+	const { data: stepRows } = brewIds.length
+		? await supabase.from("brew_steps").select("brew_id").in("brew_id", brewIds)
+		: { data: [] };
+	const stepCounts = new Map<string, number>();
+	for (const row of stepRows ?? []) stepCounts.set(row.brew_id, (stepCounts.get(row.brew_id) ?? 0) + 1);
 
 	return (
 		<div className="space-y-6">
@@ -71,6 +78,16 @@ export default async function MePage() {
 							<p className="text-xs text-(--muted)">
 								{locale === "id" ? "Diperbarui" : "Updated"} {formatDate(brew.updated_at, locale)}
 							</p>
+							<GuideCompletenessHint
+								className="mt-3"
+								editHref={`/me/brews/${brew.id}/edit`}
+								locale={locale}
+								missing={missingGuideParts({
+									coffeeDoseGrams: toPositiveNumber(brew.coffee_dose_grams),
+									waterGrams: toPositiveNumber(brew.water_grams),
+									stepCount: stepCounts.get(brew.id) ?? 0,
+								})}
+							/>
 							<div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-(--accent)">
 								<Link href={`/me/brews/${brew.id}/edit`} className="underline">
 									{locale === "id" ? "Ubah Racikan" : "Edit Brew"}
