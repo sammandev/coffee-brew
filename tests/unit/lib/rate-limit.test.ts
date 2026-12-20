@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { consumeEdgeRateLimit } from "@/lib/rate-limit";
+
+vi.mock("@/lib/supabase/admin", () => ({
+	createSupabaseAdminClient: () => {
+		throw new Error("The edge limiter must not touch the database.");
+	},
+}));
 
 describe("consumeEdgeRateLimit", () => {
 	it("allows requests until limit then blocks within same window", () => {

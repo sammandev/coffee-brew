@@ -6,6 +6,7 @@ const mockSubscribe = vi.fn();
 const mockUnsubscribe = vi.fn();
 const mockGetSessionContext = vi.fn();
 const mockUpsert = vi.fn();
+const mockConsumeDbRateLimit = vi.fn();
 const mockFrom = vi.fn(() => ({
 	upsert: mockUpsert,
 }));
@@ -15,6 +16,10 @@ vi.mock("@/lib/newsletter", () => ({
 		subscribe: mockSubscribe,
 		unsubscribe: mockUnsubscribe,
 	}),
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+	consumeDbRateLimit: (options: unknown) => mockConsumeDbRateLimit(options),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -49,6 +54,22 @@ describe("newsletter routes", () => {
 			userId: "user-1",
 		});
 		mockUpsert.mockResolvedValue({ error: null });
+		mockConsumeDbRateLimit.mockReset();
+		mockConsumeDbRateLimit.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
+	});
+
+	it("rejects a subscribe request over the rate limit before calling the provider", async () => {
+		mockConsumeDbRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 120 });
+
+		const response = await postSubscribe(
+			createJsonRequest("http://localhost/api/newsletter/subscribe", {
+				email: "brew@example.com",
+			}),
+		);
+
+		expect(response.status).toBe(429);
+		expect(mockSubscribe).not.toHaveBeenCalled();
+		expect(mockUpsert).not.toHaveBeenCalled();
 	});
 
 	it("writes synced status on newsletter subscribe success", async () => {

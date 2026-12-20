@@ -84,6 +84,7 @@ export function ForumPollCard({ initialMyVote, initialResults, poll, totalVotes 
 					const canVote = !loading && myVote === null && !isClosed;
 					return (
 						<button
+							// biome-ignore lint/suspicious/noArrayIndexKey: a poll option is identified by its position; votes store the index
 							key={`${poll.id}-${index}`}
 							type="button"
 							disabled={!canVote}

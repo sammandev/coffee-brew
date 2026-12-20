@@ -1,0 +1,47 @@
+
+> coffee-brew@0.1.0 build /home/ubuntu/repos/coffee-brew
+> next build
+
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+▲ Next.js 16.1.6 (Turbopack)
+- Experiments (use with caution):
+  ✓ authInterrupts
+  · optimizePackageImports
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.8s
+  Running TypeScript ...
+  Collecting page data using 7 workers ...
+Error: Invalid server environment variables: {"SUPABASE_SERVICE_ROLE_KEY":["Invalid input: expected string, received undefined"]}
+    at module evaluation (.next/server/chunks/[root-of-the-server]__33e8c664._.js:1:561)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+    at getOrInstantiateModuleFromParent (.next/server/chunks/[turbopack]_runtime.js:763:12)
+    at Context.esmImport [as i] (.next/server/chunks/[turbopack]_runtime.js:228:20)
+    at module evaluation (.next/server/chunks/[root-of-the-server]__33e8c664._.js:1:771)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+    at getOrInstantiateModuleFromParent (.next/server/chunks/[turbopack]_runtime.js:763:12)
+    at Context.esmImport [as i] (.next/server/chunks/[turbopack]_runtime.js:228:20)
+    at module evaluation (.next/server/chunks/[root-of-the-server]__33e8c664._.js:1:7276)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+Error: Invalid server environment variables: {"SUPABASE_SERVICE_ROLE_KEY":["Invalid input: expected string, received undefined"]}
+    at module evaluation (.next/server/chunks/[root-of-the-server]__134ad575._.js:1:561)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+    at getOrInstantiateModuleFromParent (.next/server/chunks/[turbopack]_runtime.js:763:12)
+    at Context.esmImport [as i] (.next/server/chunks/[turbopack]_runtime.js:228:20)
+    at module evaluation (.next/server/chunks/[root-of-the-server]__134ad575._.js:1:771)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+    at getOrInstantiateModuleFromParent (.next/server/chunks/[turbopack]_runtime.js:763:12)
+    at Context.esmImport [as i] (.next/server/chunks/[turbopack]_runtime.js:228:20)
+    at module evaluation (.next/server/chunks/[root-of-the-server]__134ad575._.js:1:6950)
+    at instantiateModule (.next/server/chunks/[turbopack]_runtime.js:740:9)
+
+> Build error occurred
+Error: Failed to collect page data for /api/admin/blog/image
+    at ignore-listed frames {
+  type: 'Error'
+}
+ ELIFECYCLE  Command failed with exit code 1.

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { vi } from "vitest";
 import { LoginForm } from "@/components/forms/login-form";
 
+const PREPARED_CALLBACK_URL = "https://app.test/api/auth/callback?state=prepared";
 const mockRefresh = vi.fn();
 const mockPush = vi.fn();
 const mockSignInWithPassword = vi.fn();
@@ -56,6 +57,14 @@ describe("LoginForm", () => {
 		mockSignInWithPassword.mockReset();
 		mockSignInWithOtp.mockReset();
 		mockSignInWithOAuth.mockReset();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => Response.json({ callbackUrl: PREPARED_CALLBACK_URL })),
+		);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
 	});
 
 	it("uses a single form and toggles to magic-link mode with only email field", () => {
@@ -78,7 +87,12 @@ describe("LoginForm", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Send Magic Link" }));
 
 		await waitFor(() => {
-			expect(mockSignInWithOtp).toHaveBeenCalled();
+			expect(mockSignInWithOtp).toHaveBeenCalledWith(
+				expect.objectContaining({
+					email: "brew@example.com",
+					options: expect.objectContaining({ emailRedirectTo: PREPARED_CALLBACK_URL }),
+				}),
+			);
 		});
 		expect(mockSignInWithPassword).not.toHaveBeenCalled();
 		expect(screen.getByText("Magic link sent. Check your inbox.")).toBeInTheDocument();
