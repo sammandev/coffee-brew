@@ -112,6 +112,55 @@ describe("BrewMode troubleshooting", () => {
 		expect(body.rating).toBe(2);
 	});
 
+	it("shows the newly saved tip after brewing again", async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+		vi.stubGlobal("fetch", fetchMock);
+		renderBrewMode({
+			lastBrewTip: {
+				issues: ["Bitter"],
+				advice: "Grind a little coarser next time.",
+			},
+		});
+		finishBrew();
+		fireEvent.click(screen.getByRole("button", { name: "2 stars" }));
+		fireEvent.click(screen.getByRole("button", { name: "Sour" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save to my brew log" }));
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+		fireEvent.click(screen.getByRole("button", { name: "Brew again" }));
+		await waitFor(() => {
+			expect(
+				screen.getByText(
+					(_, element) =>
+						element?.tagName === "P" &&
+						element.textContent ===
+							"From your last brew: Sour. Grind a little finer next time. Sour usually means the water passed through too fast.",
+				),
+			).toBeInTheDocument();
+		});
+		expect(screen.queryByText(/Bitter\. Grind a little coarser/)).not.toBeInTheDocument();
+	});
+
+	it("clears the older tip after saving a five-star brew", async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+		vi.stubGlobal("fetch", fetchMock);
+		renderBrewMode({
+			lastBrewTip: {
+				issues: ["Bitter"],
+				advice: "Grind a little coarser next time.",
+			},
+		});
+		finishBrew();
+		fireEvent.click(screen.getByRole("button", { name: "2 stars" }));
+		fireEvent.click(screen.getByRole("button", { name: "Sour" }));
+		fireEvent.click(screen.getByRole("button", { name: "5 stars" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save to my brew log" }));
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+		fireEvent.click(screen.getByRole("button", { name: "Brew again" }));
+		await waitFor(() => expect(screen.queryByText(/Bitter\. Grind a little coarser/)).not.toBeInTheDocument());
+	});
+
 	it("omits issues when saving a rating of four", async () => {
 		const fetchMock = vi.fn().mockResolvedValue({ ok: true });
 		vi.stubGlobal("fetch", fetchMock);

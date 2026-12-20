@@ -124,6 +124,7 @@ export function BrewMode({
 	const [issues, setIssues] = useState<BrewIssue[]>([]);
 	const [notes, setNotes] = useState("");
 	const [saveState, setSaveState] = useState<SaveState>("idle");
+	const [lastTip, setLastTip] = useState(lastBrewTip);
 	const advice = getBrewAdvice(issues, brewMethod, locale);
 	const { unlock, play } = useStepCue(soundOn);
 	const started = state.stepIndex > 0 || state.totalElapsedMs > 0;
@@ -216,6 +217,9 @@ export function BrewMode({
 			}),
 		}).catch(() => null);
 		setSaveState(response?.ok ? "saved" : "failed");
+		if (response?.ok) {
+			setLastTip(advice ? { issues: issues.map((issue) => getBrewIssueLabel(issue, locale)), advice } : undefined);
+		}
 	}
 
 	const shell = "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-(--background) text-(--foreground)";
@@ -455,10 +459,10 @@ export function BrewMode({
 
 				{step.instruction ? <p className="max-w-xl text-lg text-(--foreground)">{step.instruction}</p> : null}
 
-				{state.stepIndex === 0 && lastBrewTip ? (
+				{state.stepIndex === 0 && lastTip ? (
 					<div className="max-w-xl rounded-2xl bg-(--crema)/10 px-4 py-3 text-left text-sm text-(--espresso)">
 						<p>
-							<strong>{copy.lastBrew}:</strong> {lastBrewTip.issues.join(", ")}. {lastBrewTip.advice}
+							<strong>{copy.lastBrew}:</strong> {lastTip.issues.join(", ")}. {lastTip.advice}
 						</p>
 					</div>
 				) : null}
