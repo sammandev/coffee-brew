@@ -14,6 +14,10 @@ describe("resolveMethodFamily", () => {
 	it.each([
 		["V60", "pour_over"],
 		["Pour Over", "pour_over"],
+		["pour_over", "pour_over"],
+		["cold_brew", "cold_brew"],
+		["french-press", "immersion"],
+		["moka_pot", "moka_pot"],
 		["Kalita Wave", "pour_over"],
 		["Chemex", "pour_over"],
 		["French Press", "immersion"],

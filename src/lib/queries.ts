@@ -287,6 +287,8 @@ export async function getForumThreads(limit = 50) {
 const BREW_COLUMNS =
 	"id, owner_id, name, brew_method, bean_process, coffee_beans, brand_roastery, water_type, water_ppm, temperature, temperature_unit, grind_size, grind_clicks, brew_time_seconds, coffee_dose_grams, water_grams, yield_servings, brewer_name, notes, status, image_url, image_alt, tags, recommended_methods, grind_reference_image_url, grind_reference_image_alt, created_at, updated_at";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const getPublishedBrewDetailCached = unstable_cache(
 	async (id: string) => {
 		const supabase = createSupabasePublicClient();
@@ -311,6 +313,10 @@ const getPublishedBrewDetailCached = unstable_cache(
 );
 
 export async function getBrewDetail(id: string, options?: { includeUnpublished?: boolean }) {
+	// A malformed id cannot match a brew; querying uuid columns with it would raise instead of returning nothing.
+	if (!UUID_PATTERN.test(id)) {
+		return { brew: null, steps: [], reviews: [], aggregate: aggregateRatings([]) };
+	}
 	if (!options?.includeUnpublished) {
 		return getPublishedBrewDetailCached(id);
 	}
