@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CommentBody } from "@/components/forum/comment-body";
 import { CommentComposer } from "@/components/forum/comment-composer";
 import { CommentReplyToggle } from "@/components/forum/comment-reply-toggle";
 import { ForumBreadcrumbs } from "@/components/forum/forum-breadcrumbs";
@@ -32,6 +33,7 @@ interface ForumCommentRow {
 	id: string;
 	parent_comment_id: string | null;
 	thread_id: string;
+	updated_at: string;
 }
 
 type ReactionCountMap = Partial<Record<ForumReactionType, number>>;
@@ -85,7 +87,7 @@ async function loadThreadCommentTreePage(
 ) {
 	const { data: rootRowsRaw, count: rootCount } = await supabase
 		.from("forum_comments")
-		.select("id, thread_id, author_id, parent_comment_id, content, created_at", { count: "exact" })
+		.select("id, thread_id, author_id, parent_comment_id, content, created_at, updated_at", { count: "exact" })
 		.eq("thread_id", threadId)
 		.eq("status", "visible")
 		.is("parent_comment_id", null)
@@ -107,7 +109,7 @@ async function loadThreadCommentTreePage(
 	while (frontier.length > 0) {
 		const { data: childRowsRaw } = await supabase
 			.from("forum_comments")
-			.select("id, thread_id, author_id, parent_comment_id, content, created_at")
+			.select("id, thread_id, author_id, parent_comment_id, content, created_at, updated_at")
 			.eq("thread_id", threadId)
 			.eq("status", "visible")
 			.in("parent_comment_id", frontier)
@@ -341,6 +343,9 @@ export default async function ThreadDetailPage({ params, searchParams }: ThreadD
 			const isReply = Boolean(comment.parent_comment_id);
 			const children = commentsByParent.get(comment.id) ?? [];
 			const isLastChild = index === rows.length - 1;
+			const canEdit = Boolean(
+				session && (session.userId === comment.author_id || isModerator) && (!thread.is_locked || isModerator),
+			);
 
 			return (
 				<div key={comment.id} className="relative">
@@ -400,6 +405,9 @@ export default async function ThreadDetailPage({ params, searchParams }: ThreadD
 											</span>
 										) : null}
 										<span className="text-[11px] text-(--muted)">{formatDate(comment.created_at, locale)}</span>
+										{new Date(comment.updated_at).getTime() - new Date(comment.created_at).getTime() > 60_000 ? (
+											<span className="text-[11px] text-(--muted)">{locale === "id" ? "Diedit" : "Edited"}</span>
+										) : null}
 									</div>
 								</div>
 								<ForumReportAction targetType={isReply ? "reply" : "comment"} targetId={comment.id} />
@@ -407,7 +415,7 @@ export default async function ThreadDetailPage({ params, searchParams }: ThreadD
 
 							{/* Comment Body */}
 							<div className="mt-2">
-								<RichTextContent html={comment.content} />
+								<CommentBody commentId={comment.id} html={comment.content} canEdit={canEdit} />
 							</div>
 
 							{/* Comment Footer */}
