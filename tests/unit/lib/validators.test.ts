@@ -195,6 +195,19 @@ describe("brewSessionSchema", () => {
 		expect(result.success).toBe(true);
 	});
 
+	it("accepts known issues and rejects unknown values or more than four", () => {
+		const base = {
+			brewId: "3e0c8a2e-6f0e-4a57-9d3b-0f9f1e7f2a11",
+			durationSeconds: 185,
+		};
+
+		expect(brewSessionSchema.safeParse({ ...base, issues: ["sour", "weak"] }).success).toBe(true);
+		expect(brewSessionSchema.safeParse({ ...base, issues: ["sweet"] }).success).toBe(false);
+		expect(brewSessionSchema.safeParse({ ...base, issues: ["sour", "bitter", "weak", "strong", "sour"] }).success).toBe(
+			false,
+		);
+	});
+
 	it("rejects a rating above 5 and a missing brew id", () => {
 		expect(
 			brewSessionSchema.safeParse({ brewId: "3e0c8a2e-6f0e-4a57-9d3b-0f9f1e7f2a11", durationSeconds: 10, rating: 6 })

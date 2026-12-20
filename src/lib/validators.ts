@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BREW_STEP_KINDS, MAX_LOGGED_DOSE_GRAMS, MAX_LOGGED_WATER_GRAMS } from "@/lib/brew-guide";
 import { normalizeBrewMethod } from "@/lib/brew-methods";
+import { BREW_ISSUES } from "@/lib/brew-troubleshoot";
 import { FORUM_REACTION_TYPES, FORUM_THREAD_SORT_VALUES } from "@/lib/constants";
 
 export const brewStepSchema = z.object({
@@ -19,6 +20,7 @@ export const brewSessionSchema = z.object({
 	durationSeconds: z.number().int().min(0).max(172800),
 	rating: z.number().int().min(1).max(5).nullable().optional(),
 	notes: z.string().trim().max(2000).optional(),
+	issues: z.array(z.enum(BREW_ISSUES)).max(4).optional(),
 });
 
 export const brewSchema = z.object({

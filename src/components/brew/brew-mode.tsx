@@ -3,9 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { MultiSelect } from "@/components/ui/multi-select";
 import { type BrewStep, buildTimeline, formatClock, formatGrams } from "@/lib/brew-guide";
 import { getBrewGuideCopy, getStepKindLabel } from "@/lib/brew-guide-copy";
 import { type BrewRunAction, type BrewRunState, brewRunReducer, initialBrewRun, stepRemainingMs } from "@/lib/brew-run";
+import {
+	BREW_ISSUES,
+	type BrewIssue,
+	getBrewAdvice,
+	getBrewIssueLabel,
+	isLowRating,
+	normalizeBrewIssues,
+} from "@/lib/brew-troubleshoot";
 import { cn } from "@/lib/utils";
 
 interface BrewModeProps {
@@ -20,6 +29,7 @@ interface BrewModeProps {
 	isSignedIn: boolean;
 	/** This page with its scale, used to return here after signing in. */
 	guidePath: string;
+	lastBrewTip?: { issues: string[]; advice: string };
 }
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -100,6 +110,7 @@ export function BrewMode({
 	locale,
 	isSignedIn,
 	guidePath,
+	lastBrewTip,
 }: BrewModeProps) {
 	const copy = getBrewGuideCopy(locale);
 	const router = useRouter();
@@ -110,8 +121,11 @@ export function BrewMode({
 	);
 	const [soundOn, setSoundOn] = useState(true);
 	const [rating, setRating] = useState(0);
+	const [issues, setIssues] = useState<BrewIssue[]>([]);
 	const [notes, setNotes] = useState("");
 	const [saveState, setSaveState] = useState<SaveState>("idle");
+	const [lastTip, setLastTip] = useState(lastBrewTip);
+	const advice = getBrewAdvice(issues, brewMethod, locale);
 	const { unlock, play } = useStepCue(soundOn);
 	const started = state.stepIndex > 0 || state.totalElapsedMs > 0;
 	const inProgress = started && !state.done;
@@ -170,6 +184,23 @@ export function BrewMode({
 		router.push(`/brew/${brewId}`);
 	}
 
+	function changeRating(value: number) {
+		const nextRating = rating === value ? 0 : value;
+		setRating(nextRating);
+		if (!isLowRating(nextRating)) setIssues([]);
+	}
+
+	function changeIssues(nextIssues: string[]) {
+		const addedIssue = BREW_ISSUES.find((issue) => nextIssues.includes(issue) && !issues.includes(issue));
+		let nextSelection = nextIssues;
+		if (addedIssue === "weak" && issues.includes("strong")) {
+			nextSelection = nextIssues.filter((issue) => issue !== "strong");
+		} else if (addedIssue === "strong" && issues.includes("weak")) {
+			nextSelection = nextIssues.filter((issue) => issue !== "weak");
+		}
+		setIssues(normalizeBrewIssues(nextSelection));
+	}
+
 	async function saveLog() {
 		setSaveState("saving");
 		const response = await fetch("/api/brews/sessions", {
@@ -182,9 +213,13 @@ export function BrewMode({
 				durationSeconds: Math.round(state.totalElapsedMs / 1000),
 				rating: rating > 0 ? rating : null,
 				notes: notes.trim() || undefined,
+				issues: isLowRating(rating) ? issues : undefined,
 			}),
 		}).catch(() => null);
 		setSaveState(response?.ok ? "saved" : "failed");
+		if (response?.ok) {
+			setLastTip(advice ? { issues: issues.map((issue) => getBrewIssueLabel(issue, locale)), advice } : undefined);
+		}
 	}
 
 	const shell = "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-(--background) text-(--foreground)";
@@ -245,7 +280,7 @@ export function BrewMode({
 												type="button"
 												aria-label={`${value} ${copy.stars}`}
 												aria-pressed={rating === value}
-												onClick={() => setRating(rating === value ? 0 : value)}
+												onClick={() => changeRating(value)}
 												className="flex h-12 w-12 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40"
 											>
 												<svg
@@ -264,6 +299,32 @@ export function BrewMode({
 										))}
 									</div>
 								</fieldset>
+								{isLowRating(rating) ? (
+									<div className="space-y-3">
+										<div className="space-y-1">
+											<p id="brew-issues-title" className="text-sm font-medium text-(--espresso)">
+												{copy.issuesTitle}
+											</p>
+											<p className="text-sm text-(--muted)">{copy.issuesHint}</p>
+										</div>
+										<MultiSelect
+											aria-labelledby="brew-issues-title"
+											options={BREW_ISSUES.map((issue) => ({
+												value: issue,
+												label: getBrewIssueLabel(issue, locale),
+											}))}
+											value={issues}
+											onChange={changeIssues}
+										/>
+										{advice ? (
+											<div aria-live="polite" className="rounded-2xl bg-(--crema)/10 px-4 py-3 text-sm text-(--espresso)">
+												<p>
+													<strong>{copy.nextTime}:</strong> {advice}
+												</p>
+											</div>
+										) : null}
+									</div>
+								) : null}
 								<label className="grid gap-2 text-sm font-medium text-(--espresso)">
 									{copy.notes}
 									<textarea
@@ -315,6 +376,7 @@ export function BrewMode({
 							onClick={() => {
 								setSaveState("idle");
 								setRating(0);
+								setIssues([]);
 								setNotes("");
 								dispatch({ type: "restart" });
 							}}
@@ -396,6 +458,14 @@ export function BrewMode({
 				) : null}
 
 				{step.instruction ? <p className="max-w-xl text-lg text-(--foreground)">{step.instruction}</p> : null}
+
+				{state.stepIndex === 0 && lastTip ? (
+					<div className="max-w-xl rounded-2xl bg-(--crema)/10 px-4 py-3 text-left text-sm text-(--espresso)">
+						<p>
+							<strong>{copy.lastBrew}:</strong> {lastTip.issues.join(", ")}. {lastTip.advice}
+						</p>
+					</div>
+				) : null}
 
 				{state.stepIndex === 0 && details.length > 0 ? (
 					<ul className="flex flex-wrap justify-center gap-2">

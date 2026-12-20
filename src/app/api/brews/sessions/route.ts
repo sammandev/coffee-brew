@@ -1,10 +1,11 @@
 import { apiError, apiOk } from "@/lib/api";
 import { getSessionContext } from "@/lib/auth";
+import { isLowRating, normalizeBrewIssues } from "@/lib/brew-troubleshoot";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { brewSessionSchema } from "@/lib/validators";
 
 const SESSION_COLUMNS =
-	"id, brew_id, brew_name, brew_method, coffee_dose_grams, water_grams, duration_seconds, rating, notes, created_at";
+	"id, brew_id, brew_name, brew_method, coffee_dose_grams, water_grams, duration_seconds, rating, issues, notes, created_at";
 
 export async function GET() {
 	const session = await getSessionContext();
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
 			water_grams: parsed.data.waterGrams ?? null,
 			duration_seconds: parsed.data.durationSeconds,
 			rating: parsed.data.rating ?? null,
+			issues: isLowRating(parsed.data.rating) ? normalizeBrewIssues(parsed.data.issues) : [],
 			notes: parsed.data.notes || null,
 		})
 		.select(SESSION_COLUMNS)
