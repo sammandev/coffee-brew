@@ -6,6 +6,7 @@ import { getSessionContext } from "@/lib/auth";
 import { formatClock, formatGrams, formatRatio, toPositiveNumber } from "@/lib/brew-guide";
 import { getBrewGuideCopy } from "@/lib/brew-guide-copy";
 import { groupBrewSessions, repeatFactor, summarizeBrewLog } from "@/lib/brew-log";
+import { getBrewAdvice, getBrewIssueLabel, normalizeBrewIssues } from "@/lib/brew-troubleshoot";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -21,6 +22,7 @@ interface BrewSessionRow {
 	water_grams: number | string | null;
 	duration_seconds: number;
 	rating: number | null;
+	issues: unknown;
 	notes: string | null;
 	created_at: string;
 }
@@ -81,7 +83,7 @@ export default async function BrewLogPage() {
 	const { data } = await supabase
 		.from("brew_sessions")
 		.select(
-			"id, brew_id, brew_name, brew_method, coffee_dose_grams, water_grams, duration_seconds, rating, notes, created_at",
+			"id, brew_id, brew_name, brew_method, coffee_dose_grams, water_grams, duration_seconds, rating, issues, notes, created_at",
 		)
 		.eq("user_id", session.userId)
 		.order("created_at", { ascending: false })
@@ -98,23 +100,44 @@ export default async function BrewLogPage() {
 	const recipeAmounts = new Map((recipeRows ?? []).map((row) => [row.id as string, row]));
 	const text = LOG_COPY[locale];
 
-	const renderSession = (item: BrewSessionRow) => (
-		<li key={item.id} className="flex items-start justify-between gap-3 py-3">
-			<div className="min-w-0">
-				<p className="text-sm text-(--muted)">{formatDate(item.created_at, locale)}</p>
-				<p className="mt-0.5 text-sm tabular-nums text-(--espresso)">
-					{[formatClock(item.duration_seconds), ...amounts(item)].join(" · ")}
-				</p>
-				{item.rating ? (
-					<p className="mt-0.5 text-sm">
-						<Stars rating={item.rating} label={copy.stars} />
+	const renderSession = (item: BrewSessionRow) => {
+		const issues = normalizeBrewIssues(item.issues);
+		const advice = getBrewAdvice(issues, item.brew_method, locale);
+
+		return (
+			<li key={item.id} className="flex items-start justify-between gap-3 py-3">
+				<div className="min-w-0">
+					<p className="text-sm text-(--muted)">{formatDate(item.created_at, locale)}</p>
+					<p className="mt-0.5 text-sm tabular-nums text-(--espresso)">
+						{[formatClock(item.duration_seconds), ...amounts(item)].join(" · ")}
 					</p>
-				) : null}
-				{item.notes ? <p className="mt-1 whitespace-pre-wrap text-sm text-(--muted)">{item.notes}</p> : null}
-			</div>
-			<BrewLogDeleteButton sessionId={item.id} label={copy.logDelete} />
-		</li>
-	);
+					{item.rating ? (
+						<p className="mt-0.5 text-sm">
+							<Stars rating={item.rating} label={copy.stars} />
+						</p>
+					) : null}
+					{issues.length > 0 ? (
+						<div className="mt-2">
+							<div className="flex flex-wrap gap-1.5">
+								{issues.map((issue) => (
+									<span key={issue} className="rounded-full bg-(--sand)/25 px-2.5 py-1 text-xs font-medium text-(--espresso)">
+										{getBrewIssueLabel(issue, locale)}
+									</span>
+								))}
+							</div>
+							{advice ? (
+								<p className="mt-2 text-sm text-(--muted)">
+									<strong className="text-(--espresso)">{copy.nextTime}:</strong> {advice}
+								</p>
+							) : null}
+						</div>
+					) : null}
+					{item.notes ? <p className="mt-1 whitespace-pre-wrap text-sm text-(--muted)">{item.notes}</p> : null}
+				</div>
+				<BrewLogDeleteButton sessionId={item.id} label={copy.logDelete} />
+			</li>
+		);
+	};
 
 	return (
 		<div className="mx-auto max-w-3xl space-y-6">

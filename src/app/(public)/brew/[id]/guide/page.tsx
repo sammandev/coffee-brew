@@ -11,8 +11,10 @@ import {
 	toBrewSteps,
 	toPositiveNumber,
 } from "@/lib/brew-guide";
+import { getBrewAdvice, getBrewIssueLabel, normalizeBrewIssues } from "@/lib/brew-troubleshoot";
 import { getServerI18n } from "@/lib/i18n/server";
 import { getBrewDetail } from "@/lib/queries";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -64,6 +66,26 @@ export default async function BrewGuidePage({
 		`${locale === "id" ? "Giling" : "Grind"}: ${brew.grind_size}${brew.grind_clicks ? ` (${brew.grind_clicks} ${locale === "id" ? "klik" : "clicks"})` : ""}`,
 	].filter((detail): detail is string => detail !== null);
 
+	let lastBrewTip: { issues: string[]; advice: string } | undefined;
+	if (session) {
+		const supabase = await createSupabaseServerClient();
+		const { data: lastBrew } = await supabase
+			.from("brew_sessions")
+			.select("issues, brew_method")
+			.eq("user_id", session.userId)
+			.eq("brew_id", brew.id)
+			.order("created_at", { ascending: false })
+			.limit(1)
+			.maybeSingle<{ issues: unknown; brew_method: string }>();
+		if (lastBrew) {
+			const issues = normalizeBrewIssues(lastBrew.issues);
+			const advice = getBrewAdvice(issues, lastBrew.brew_method, locale);
+			if (advice) {
+				lastBrewTip = { issues: issues.map((issue) => getBrewIssueLabel(issue, locale)), advice };
+			}
+		}
+	}
+
 	return (
 		<BrewMode
 			brewId={brew.id}
@@ -76,6 +98,7 @@ export default async function BrewGuidePage({
 			locale={locale}
 			isSignedIn={Boolean(session)}
 			guidePath={`/brew/${brew.id}/guide${factor === 1 ? "" : `?x=${factor}`}`}
+			lastBrewTip={lastBrewTip}
 		/>
 	);
 }
