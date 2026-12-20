@@ -18,10 +18,44 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  secrets:
+    name: Check required secrets
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+      current: ${{ steps.tip.outputs.current }}
+    steps:
+      # A CI rerun on an older commit must not replace a newer production release.
+      - id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          MAIN_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ -z "$CI_SHA" ] || [ "$CI_SHA" = "$MAIN_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CI ran on $CI_SHA but main is at $MAIN_SHA; skipping deploy."
+          fi
+      - id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Required secrets are not configured; skipping."
+          fi
+
   deploy:
     name: Deploy to Vercel Production
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: secrets
     if: >-
       ${{
         (
@@ -35,9 +69,8 @@ jobs:
             github.ref == 'refs/heads/main'
           )
         ) &&
-        secrets.VERCEL_TOKEN != '' &&
-        secrets.VERCEL_ORG_ID != '' &&
-        secrets.VERCEL_PROJECT_ID != ''
+        needs.secrets.outputs.ready == 'true' &&
+        needs.secrets.outputs.current == 'true'
       }}
 
     env:
@@ -48,6 +81,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Deploy the commit CI passed on, not whatever main points at by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -110,6 +146,8 @@ jobs:
           {
             echo "health_json<<EOF"
             cat /tmp/health.json
+            # The response has no trailing newline; the delimiter needs its own line.
+            echo ""
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
