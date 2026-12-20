@@ -131,6 +131,8 @@ jobs:
           {
             echo "health_json<<EOF"
             cat /tmp/health.json
+            # The response has no trailing newline; the delimiter needs its own line.
+            echo ""
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
