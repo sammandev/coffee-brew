@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scaleGrams } from "@/lib/brew-guide";
 import { groupBrewSessions, repeatFactor, summarizeBrewLog } from "@/lib/brew-log";
 
 function session(overrides: Partial<Parameters<typeof groupBrewSessions>[0][number]>) {
@@ -67,18 +68,50 @@ describe("summarizeBrewLog", () => {
 });
 
 describe("repeatFactor", () => {
+	const amounts = (coffee_dose_grams: number | null, water_grams: number | null) => ({ coffee_dose_grams, water_grams });
+	const scaled = (value: number, factor: number) => scaleGrams(value, factor);
+
 	it("returns the batch size of a past brew relative to the recipe", () => {
-		expect(repeatFactor(30, 15)).toBe(2);
-		expect(repeatFactor(22.5, 15)).toBe(1.5);
+		expect(repeatFactor(amounts(30, 500), amounts(15, 250))).toBe(2);
+		expect(repeatFactor(amounts(22.5, 375), amounts(15, 250))).toBe(1.5);
 	});
 
-	it("keeps enough precision to reproduce the logged dose", () => {
-		const factor = repeatFactor(18, 21);
-		expect(Math.round(21 * factor * 10) / 10).toBe(18);
+	it("reproduces the logged dose and water of a custom batch", () => {
+		const factor = repeatFactor(amounts(18, 300), amounts(21, 350));
+		expect(scaled(21, factor)).toBe(18);
+		expect(scaled(350, factor)).toBe(300);
 	});
 
-	it("falls back to the recipe as written when either dose is unknown", () => {
-		expect(repeatFactor(null, 15)).toBe(1);
-		expect(repeatFactor(30, null)).toBe(1);
+	it("is not thrown off by a logged dose that was rounded", () => {
+		const factor = repeatFactor(amounts(7.6, 125), amounts(15.1, 250));
+		expect(scaled(15.1, factor)).toBe(7.6);
+		expect(scaled(250, factor)).toBe(125);
+	});
+
+	it("reproduces both amounts when water was rounded to whole grams", () => {
+		// 16 g and 133.5 g brewed at 45.3 g of coffee: the log holds 45.3 g and 378 g.
+		const factor = repeatFactor(amounts(45.3, 378), amounts(16, 133.5));
+		expect(scaleGrams(16, factor)).toBe(45.3);
+		expect(scaleGrams(133.5, factor)).toBe(378);
+	});
+
+	it("reproduces both amounts when they sit on a rounding edge", () => {
+		const factor = repeatFactor(amounts(scaleGrams(8.1, 1.5), scaleGrams(41.7, 1.5)), amounts(8.1, 41.7));
+		expect(factor).toBe(1.5);
+	});
+
+	it("follows the logged water when the recipe changed and no factor fits both", () => {
+		expect(repeatFactor(amounts(15, 500), amounts(15, 250))).toBe(2);
+	});
+
+	it("uses the dose when water is unknown", () => {
+		const factor = repeatFactor(amounts(18, null), amounts(21, 350));
+		expect(scaled(21, factor)).toBe(18);
+	});
+
+	it("falls back to the recipe as written when the amounts are unknown", () => {
+		expect(repeatFactor(amounts(null, null), amounts(15, 250))).toBe(1);
+		expect(repeatFactor(amounts(30, 500), amounts(null, null))).toBe(1);
+		expect(repeatFactor(amounts(30, 500), undefined)).toBe(1);
 	});
 });

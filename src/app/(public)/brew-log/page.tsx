@@ -93,9 +93,9 @@ export default async function BrewLogPage() {
 	// Recipes that still exist and that this viewer may open. Only these can be brewed again.
 	const brewIds = groups.map((group) => group.brewId).filter((id): id is string => Boolean(id));
 	const { data: recipeRows } = brewIds.length
-		? await supabase.from("brews").select("id, coffee_dose_grams").in("id", brewIds)
+		? await supabase.from("brews").select("id, coffee_dose_grams, water_grams").in("id", brewIds)
 		: { data: [] };
-	const recipeDose = new Map((recipeRows ?? []).map((row) => [row.id as string, row.coffee_dose_grams]));
+	const recipeAmounts = new Map((recipeRows ?? []).map((row) => [row.id as string, row]));
 	const text = LOG_COPY[locale];
 
 	const renderSession = (item: BrewSessionRow) => (
@@ -149,9 +149,9 @@ export default async function BrewLogPage() {
 
 					<ul className="space-y-4">
 						{groups.map((group) => {
-							const canBrew = group.brewId !== null && recipeDose.has(group.brewId);
+							const canBrew = group.brewId !== null && recipeAmounts.has(group.brewId);
 							const repeatOf = group.best ?? group.sessions[0];
-							const factor = canBrew ? repeatFactor(repeatOf.coffee_dose_grams, recipeDose.get(group.brewId as string)) : 1;
+							const factor = canBrew ? repeatFactor(repeatOf, recipeAmounts.get(group.brewId as string)) : 1;
 							const shown = group.sessions.slice(0, VISIBLE_SESSIONS);
 							const earlier = group.sessions.slice(VISIBLE_SESSIONS);
 

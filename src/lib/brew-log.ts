@@ -1,4 +1,4 @@
-import { toPositiveNumber } from "@/lib/brew-guide";
+import { scaleGrams, toPositiveNumber } from "@/lib/brew-guide";
 
 export interface LoggedBrew {
 	id: string;
@@ -46,10 +46,39 @@ export function summarizeBrewLog(sessions: LoggedBrew[]) {
 	};
 }
 
-/** Batch size of a past brew relative to the recipe as it is written now, for the guide's `x` parameter. */
-export function repeatFactor(sessionDose: unknown, recipeDose: unknown) {
-	const logged = toPositiveNumber(sessionDose);
-	const written = toPositiveNumber(recipeDose);
-	if (!logged || !written) return 1;
-	return Math.round((logged / written) * 10000) / 10000;
+type Amounts = { coffee_dose_grams: unknown; water_grams: unknown };
+
+/** The factors that scale a recipe amount to a logged amount, given how the guide rounds what it shows. */
+function factorRange(logged: number | null, written: number | null) {
+	if (!logged || !written) return null;
+	// The guide shows whole grams from 100 g and tenths below that, so exactly 100 g has a narrow lower side.
+	const below = logged > 100 ? 0.5 : 0.05;
+	const above = logged >= 100 ? 0.5 : 0.05;
+	return { low: (logged - below) / written, high: (logged + above) / written, exact: logged / written };
+}
+
+/**
+ * Batch size of a past brew relative to the recipe as it is written now, for the guide's `x` parameter.
+ * Logged amounts are rounded, so the factor is taken from the middle of the range that reproduces both of them.
+ */
+export function repeatFactor(session: Amounts, recipe: Amounts | undefined) {
+	const water = factorRange(toPositiveNumber(session.water_grams), toPositiveNumber(recipe?.water_grams));
+	const dose = factorRange(toPositiveNumber(session.coffee_dose_grams), toPositiveNumber(recipe?.coffee_dose_grams));
+	const known = water ?? dose;
+	if (!known) return 1;
+
+	let factor = known.exact;
+	if (water && dose) {
+		const middle = roundFactor((Math.max(water.low, dose.low) + Math.min(water.high, dose.high)) / 2);
+		const fitsBoth =
+			scaleGrams(toPositiveNumber(recipe?.water_grams), middle) === toPositiveNumber(session.water_grams) &&
+			scaleGrams(toPositiveNumber(recipe?.coffee_dose_grams), middle) === toPositiveNumber(session.coffee_dose_grams);
+		// No factor fits both amounts when the recipe was edited since this brew. Water then decides.
+		if (fitsBoth) factor = middle;
+	}
+	return roundFactor(factor);
+}
+
+function roundFactor(factor: number) {
+	return Math.round(factor * 1000000) / 1000000;
 }
