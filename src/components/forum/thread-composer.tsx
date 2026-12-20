@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Select } from "@/components/ui/select";
+import { TagInput } from "@/components/ui/tag-input";
 import { cn } from "@/lib/utils";
 
 interface ForumSubforumOption {
@@ -32,6 +33,21 @@ interface ThreadComposerProps {
 	variant?: "embedded" | "standalone";
 }
 
+function normalizeThreadTags(tags: string[]) {
+	return Array.from(new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))).slice(0, 10);
+}
+
+function normalizePollOptions(options: string[]) {
+	return Array.from(new Set(options.map((option) => option.trim()).filter(Boolean))).slice(0, 10);
+}
+
+function parseLegacyList(value: string) {
+	return value
+		.split(",")
+		.map((item) => item.trim())
+		.filter(Boolean);
+}
+
 export function ThreadComposer({
 	formId,
 	hideTitle = false,
@@ -52,12 +68,12 @@ export function ThreadComposer({
 	const [subforumId, setSubforumId] = useState(initialSubforumId ?? subforums[0]?.id ?? "");
 	const [title, setTitle] = useState(initialTitle);
 	const [content, setContent] = useState(initialContent);
-	const [tagsInput, setTagsInput] = useState(initialTags.join(", "));
+	const [tags, setTags] = useState(() => normalizeThreadTags(initialTags));
 	const [draftId, setDraftId] = useState<string | null>(null);
 	const [draftLoaded, setDraftLoaded] = useState(false);
 	const [enablePoll, setEnablePoll] = useState(false);
 	const [pollQuestion, setPollQuestion] = useState("");
-	const [pollOptionsInput, setPollOptionsInput] = useState("");
+	const [pollOptions, setPollOptions] = useState<string[]>([]);
 	const [pollClosesAt, setPollClosesAt] = useState("");
 	const hasPrefill = useMemo(
 		() => initialTitle.trim().length > 0 || initialContent.trim().length > 0 || initialTags.length > 0,
@@ -79,7 +95,7 @@ export function ThreadComposer({
 		if (!hasPrefill) return;
 		setTitle(initialTitle);
 		setContent(initialContent);
-		setTagsInput(initialTags.join(", "));
+		setTags(normalizeThreadTags(initialTags));
 	}, [hasPrefill, initialContent, initialTags, initialTitle]);
 
 	useEffect(() => {
@@ -104,8 +120,10 @@ export function ThreadComposer({
 					payload?: {
 						title?: string;
 						content?: string;
+						tags?: string[];
 						tagsInput?: string;
 						pollQuestion?: string;
+						pollOptions?: string[];
 						pollOptionsInput?: string;
 						pollClosesAt?: string;
 						enablePoll?: boolean;
@@ -117,10 +135,20 @@ export function ThreadComposer({
 			if (draft?.payload) {
 				if (typeof draft.payload.title === "string") setTitle(draft.payload.title);
 				if (typeof draft.payload.content === "string") setContent(draft.payload.content);
-				if (typeof draft.payload.tagsInput === "string") setTagsInput(draft.payload.tagsInput);
+				if (Array.isArray(draft.payload.tags)) {
+					setTags(normalizeThreadTags(draft.payload.tags.filter((tag): tag is string => typeof tag === "string")));
+				} else if (typeof draft.payload.tagsInput === "string") {
+					setTags(normalizeThreadTags(parseLegacyList(draft.payload.tagsInput)));
+				}
 				if (typeof draft.payload.enablePoll === "boolean") setEnablePoll(draft.payload.enablePoll);
 				if (typeof draft.payload.pollQuestion === "string") setPollQuestion(draft.payload.pollQuestion);
-				if (typeof draft.payload.pollOptionsInput === "string") setPollOptionsInput(draft.payload.pollOptionsInput);
+				if (Array.isArray(draft.payload.pollOptions)) {
+					setPollOptions(
+						normalizePollOptions(draft.payload.pollOptions.filter((option): option is string => typeof option === "string")),
+					);
+				} else if (typeof draft.payload.pollOptionsInput === "string") {
+					setPollOptions(normalizePollOptions(parseLegacyList(draft.payload.pollOptionsInput)));
+				}
 				if (typeof draft.payload.pollClosesAt === "string") setPollClosesAt(draft.payload.pollClosesAt);
 			}
 			setDraftLoaded(true);
@@ -146,10 +174,10 @@ export function ThreadComposer({
 					payload: {
 						title,
 						content,
-						tagsInput,
+						tags,
 						enablePoll,
 						pollQuestion,
-						pollOptionsInput,
+						pollOptions,
 						pollClosesAt,
 					},
 				}),
@@ -167,7 +195,7 @@ export function ThreadComposer({
 		}, 1200);
 
 		return () => clearTimeout(timeout);
-	}, [title, content, tagsInput, enablePoll, pollQuestion, pollOptionsInput, pollClosesAt, subforumId, draftLoaded]);
+	}, [title, content, tags, enablePoll, pollQuestion, pollOptions, pollClosesAt, subforumId, draftLoaded]);
 
 	useEffect(() => {
 		onStateChange?.({
@@ -186,16 +214,20 @@ export function ThreadComposer({
 		event.preventDefault();
 		setError(null);
 		setIsSubmitting(true);
-		const tags = tagsInput
-			.split(",")
-			.map((tag) => tag.trim().toLowerCase())
-			.filter((tag, index, arr) => tag.length > 0 && arr.indexOf(tag) === index);
+		const normalizedTags = normalizeThreadTags(tags);
+		const normalizedPollOptions = normalizePollOptions(pollOptions);
+
+		if (enablePoll && normalizedPollOptions.length < 2) {
+			setError(locale === "id" ? "Polling memerlukan minimal dua opsi unik." : "Polls need at least two unique options.");
+			setIsSubmitting(false);
+			return;
+		}
 
 		const payload = {
 			subforumId,
 			title,
 			content,
-			tags,
+			tags: normalizedTags,
 		};
 
 		const response = await fetch("/api/forum/threads", {
@@ -216,15 +248,7 @@ export function ThreadComposer({
 		const body = (await response.json().catch(() => ({}))) as { thread?: { id?: string } };
 		const threadId = body.thread?.id;
 		if (threadId && enablePoll) {
-			const pollOptions = Array.from(
-				new Set(
-					pollOptionsInput
-						.split(",")
-						.map((option) => option.trim())
-						.filter((option) => option.length > 0),
-				),
-			);
-			if (pollQuestion.trim().length > 0 && pollOptions.length >= 2) {
+			if (pollQuestion.trim().length > 0 && normalizedPollOptions.length >= 2) {
 				await fetch(`/api/forum/threads/${threadId}/poll`, {
 					method: "POST",
 					headers: {
@@ -232,7 +256,7 @@ export function ThreadComposer({
 					},
 					body: JSON.stringify({
 						question: pollQuestion,
-						options: pollOptions,
+						options: normalizedPollOptions,
 						closesAt: pollClosesAt.trim().length > 0 ? new Date(pollClosesAt).toISOString() : null,
 					}),
 				}).catch(() => null);
@@ -242,10 +266,10 @@ export function ThreadComposer({
 		setSubforumId(initialSubforumId ?? subforums[0]?.id ?? "");
 		setTitle("");
 		setContent("");
-		setTagsInput("");
+		setTags([]);
 		setEnablePoll(false);
 		setPollQuestion("");
-		setPollOptionsInput("");
+		setPollOptions([]);
 		setPollClosesAt("");
 		setIsSubmitting(false);
 		void clearDraft();
@@ -307,15 +331,19 @@ export function ThreadComposer({
 				/>
 			</div>
 			<div>
-				<Label htmlFor="thread-tags">{locale === "id" ? "Tag (pisahkan dengan koma)" : "Tags (comma-separated)"}</Label>
-				<Input
+				<Label htmlFor="thread-tags">{locale === "id" ? "Tag" : "Tags"}</Label>
+				<TagInput
 					id="thread-tags"
-					name="tags"
-					maxLength={200}
-					placeholder="espresso, v60, roast-level"
-					value={tagsInput}
-					onChange={(event) => setTagsInput(event.currentTarget.value)}
+					placeholder="espresso"
+					value={tags}
+					onChange={setTags}
+					maxTags={10}
+					maxTagLength={32}
+					normalize={(tag) => tag.trim().toLowerCase()}
 				/>
+				<p className="text-xs text-(--muted)">
+					{locale === "id" ? "Tekan Enter atau koma untuk menambah tag." : "Press Enter or a comma to add a tag."}
+				</p>
 			</div>
 			<div className="space-y-3 rounded-2xl border bg-(--surface) p-3">
 				<Label htmlFor="thread-enable-poll" className="inline-flex items-center gap-2 text-sm">
@@ -338,14 +366,18 @@ export function ThreadComposer({
 							/>
 						</div>
 						<div>
-							<Label htmlFor="thread-poll-options">
-								{locale === "id" ? "Opsi (pisahkan koma)" : "Options (comma separated)"}
-							</Label>
-							<Input
+							<Label htmlFor="thread-poll-options">{locale === "id" ? "Opsi" : "Options"}</Label>
+							<TagInput
 								id="thread-poll-options"
-								value={pollOptionsInput}
-								onChange={(event) => setPollOptionsInput(event.currentTarget.value)}
+								value={pollOptions}
+								onChange={setPollOptions}
+								maxTags={10}
+								maxTagLength={120}
+								splitOnComma={false}
 							/>
+							<p className="text-xs text-(--muted)">
+								{locale === "id" ? "Tekan Enter untuk menambah setiap opsi." : "Press Enter to add each option."}
+							</p>
 						</div>
 						<div>
 							<Label htmlFor="thread-poll-closes">{locale === "id" ? "Tutup pada (opsional)" : "Close at (optional)"}</Label>

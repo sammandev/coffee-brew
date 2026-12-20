@@ -128,7 +128,7 @@ export default async function DashboardUsersPage({ searchParams }: DashboardUser
 					name="q"
 					defaultValue={q}
 					placeholder={locale === "id" ? "Cari nama atau email" : "Search name or email"}
-					className="min-w-56 flex-1 rounded-xl border bg-(--surface) px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-(--accent)/30"
+					className="min-w-56 flex-1 rounded-xl border bg-(--surface) px-3 py-2 text-sm outline-none"
 				/>
 				<button
 					type="submit"

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Select } from "@/components/ui/select";
+import { TagInput } from "@/components/ui/tag-input";
 import { DEFAULT_BLOG_IMAGE_URL, isManagedBlogImageUrl, resolveBlogImageUrl } from "@/lib/blog-images";
 import type { BlogPostRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -22,10 +23,6 @@ interface BlogPostFormProps {
 }
 
 type HeroImageMode = "upload" | "url";
-
-function toTagString(tags: string[] | null | undefined) {
-	return Array.isArray(tags) ? tags.join(", ") : "";
-}
 
 function resolveDefaultHeroMode(url: string) {
 	if (!url) return "url" as const;
@@ -52,7 +49,7 @@ function buildInitialForm(post?: BlogPostRecord | null) {
 		body_id: post?.body_id ?? "",
 		hero_image_alt_en: post?.hero_image_alt_en ?? "Coffee blog hero image",
 		hero_image_alt_id: post?.hero_image_alt_id ?? "Gambar utama blog kopi",
-		tags: toTagString(post?.tags),
+		tags: post?.tags ?? [],
 		reading_time_minutes: String(post?.reading_time_minutes ?? 4),
 		status: post?.status ?? "draft",
 	};
@@ -98,11 +95,7 @@ export function BlogPostForm({ formId, mode, onSaved, onSubmittingChange, post }
 	}
 
 	function parseTags() {
-		return form.tags
-			.split(",")
-			.map((tag) => tag.trim().toLowerCase())
-			.filter((tag, index, arr) => tag.length > 0 && arr.indexOf(tag) === index)
-			.slice(0, 12);
+		return Array.from(new Set(form.tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))).slice(0, 12);
 	}
 
 	async function onUploadImage(event: React.ChangeEvent<HTMLInputElement>) {
@@ -464,13 +457,19 @@ export function BlogPostForm({ formId, mode, onSaved, onSubmittingChange, post }
 
 			<div className="grid gap-4 md:grid-cols-2">
 				<div>
-					<Label htmlFor={`${formId}-tags`}>Tags</Label>
-					<Input
+					<Label htmlFor={`${formId}-tags`}>{locale === "id" ? "Tag" : "Tags"}</Label>
+					<TagInput
 						id={`${formId}-tags`}
 						value={form.tags}
-						onChange={(event) => update("tags", event.currentTarget.value)}
-						placeholder="espresso, v60, roasting"
+						onChange={(tags) => update("tags", tags)}
+						placeholder="espresso"
+						maxTags={12}
+						maxTagLength={40}
+						normalize={(tag) => tag.trim().toLowerCase()}
 					/>
+					<p className="text-xs text-(--muted)">
+						{locale === "id" ? "Tekan Enter atau koma untuk menambah tag." : "Press Enter or a comma to add a tag."}
+					</p>
 				</div>
 				<div>
 					<Label htmlFor={`${formId}-reading-time`}>Reading Time (minutes)</Label>

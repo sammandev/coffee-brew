@@ -534,7 +534,7 @@ export function RichTextEditor({
 					id={id}
 					editor={editor}
 					className={cn(
-						"text-sm text-foreground focus-within:ring-2 focus-within:ring-(--accent)/20 [&_.ProseMirror]:outline-none [&_.ProseMirror_a]:text-(--accent) [&_.ProseMirror_a]:underline [&_.ProseMirror_blockquote]:border-l-2 [&_.ProseMirror_blockquote]:border-(--border) [&_.ProseMirror_blockquote]:pl-3 [&_.ProseMirror_li]:ml-4 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ul]:list-disc",
+						"text-sm text-foreground [&_.ProseMirror]:outline-none [&_.ProseMirror_a]:text-(--accent) [&_.ProseMirror_a]:underline [&_.ProseMirror_blockquote]:border-l-2 [&_.ProseMirror_blockquote]:border-(--border) [&_.ProseMirror_blockquote]:pl-3 [&_.ProseMirror_li]:ml-4 [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ul]:list-disc",
 						isChatVariant ? "min-h-24 px-3 py-2 [&_.ProseMirror]:min-h-16" : "min-h-32 px-4 py-3 [&_.ProseMirror]:min-h-24",
 					)}
 				/>
