@@ -115,7 +115,16 @@ export function TagInput({
 					value={draft}
 					maxLength={Number.isFinite(maxTagLength) ? maxTagLength : undefined}
 					placeholder={placeholder}
-					onChange={(event) => setDraft(event.currentTarget.value)}
+					onChange={(event) => {
+						const nextDraft = event.currentTarget.value;
+						if (!splitOnComma || !nextDraft.includes(",")) {
+							setDraft(nextDraft);
+							return;
+						}
+						const parts = nextDraft.split(",");
+						commit(parts.slice(0, -1));
+						setDraft(parts.at(-1) ?? "");
+					}}
 					onKeyDown={handleKeyDown}
 					onPaste={handlePaste}
 					className="min-w-24 flex-1 border-0 bg-transparent p-0 text-sm text-foreground placeholder:text-(--muted)/80 outline-none"

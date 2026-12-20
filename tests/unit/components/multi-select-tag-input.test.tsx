@@ -93,6 +93,17 @@ describe("TagInput", () => {
 		expect(screen.getByText("v60")).toBeInTheDocument();
 	});
 
+	it("splits comma-separated change values and keeps the final draft", () => {
+		render(<ControlledTagInput />);
+		const input = screen.getByRole("textbox");
+
+		fireEvent.change(input, { target: { value: "a,b,c" } });
+
+		expect(screen.getByText("a")).toBeInTheDocument();
+		expect(screen.getByText("b")).toBeInTheDocument();
+		expect(input).toHaveValue("c");
+	});
+
 	it("splits comma-separated pasted text into tags", () => {
 		render(<ControlledTagInput />);
 		const input = screen.getByRole("textbox");
