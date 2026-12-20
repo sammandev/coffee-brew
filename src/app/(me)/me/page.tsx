@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/utils";
 
 export default async function MePage() {
 	const [session, { locale, t }, supabase] = await Promise.all([
-		requireRole({ exactRole: "user", onUnauthorized: "forbidden" }),
+		requireRole({ minRole: "user", onUnauthorized: "forbidden" }),
 		getServerI18n(),
 		createSupabaseServerClient(),
 	]);

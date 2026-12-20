@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function MeProfilePage() {
 	const [session, { locale }, settings] = await Promise.all([
-		requireRole({ exactRole: "user", onUnauthorized: "forbidden" }),
+		requireRole({ minRole: "user", onUnauthorized: "forbidden" }),
 		getServerI18n(),
 		getSiteSettings(),
 	]);

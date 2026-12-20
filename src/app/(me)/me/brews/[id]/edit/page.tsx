@@ -8,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function MeEditBrewPage({ params }: { params: Promise<{ id: string }> }) {
 	const [session, { id }, { locale }] = await Promise.all([
-		requireRole({ exactRole: "user", onUnauthorized: "forbidden" }),
+		requireRole({ minRole: "user", onUnauthorized: "forbidden" }),
 		params,
 		getServerI18n(),
 	]);

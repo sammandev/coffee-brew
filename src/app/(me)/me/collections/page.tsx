@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { getServerI18n } from "@/lib/i18n/server";
 
 export default async function MeCollectionsPage() {
-	await requireRole({ exactRole: "user", onUnauthorized: "forbidden" });
+	await requireRole({ minRole: "user", onUnauthorized: "forbidden" });
 	const { locale } = await getServerI18n();
 
 	return (
