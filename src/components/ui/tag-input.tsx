@@ -70,7 +70,10 @@ export function TagInput({
 		const pasted = event.clipboardData.getData("text");
 		if (!pasted.includes(",")) return;
 		event.preventDefault();
-		commit(`${draft}${pasted}`.split(","));
+		const selectionStart = inputRef.current?.selectionStart ?? draft.length;
+		const selectionEnd = inputRef.current?.selectionEnd ?? draft.length;
+		const text = `${draft.slice(0, selectionStart)}${pasted}${draft.slice(selectionEnd)}`;
+		commit(text.split(","));
 		setDraft("");
 	}
 

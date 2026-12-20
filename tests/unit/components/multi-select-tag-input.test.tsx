@@ -116,6 +116,22 @@ describe("TagInput", () => {
 		expect(screen.getByText("pour over")).toBeInTheDocument();
 	});
 
+	it("replaces selected draft text when pasting comma-separated tags", () => {
+		render(<ControlledTagInput />);
+		const input = screen.getByRole("textbox");
+
+		fireEvent.change(input, { target: { value: "abcd" } });
+		input.setSelectionRange(1, 3);
+		fireEvent.paste(input, {
+			clipboardData: { getData: () => "X,Y" },
+		});
+
+		expect(screen.getByText("aX")).toBeInTheDocument();
+		expect(screen.getByText("Yd")).toBeInTheDocument();
+		expect(screen.queryByText("abcd")).not.toBeInTheDocument();
+		expect(input).toHaveValue("");
+	});
+
 	it("normalizes and deduplicates tags", () => {
 		render(<ControlledTagInput normalize={(tag) => tag.trim().toLowerCase()} />);
 		const input = screen.getByRole("textbox");
