@@ -118,7 +118,7 @@ describe("TagInput", () => {
 
 	it("replaces selected draft text when pasting comma-separated tags", () => {
 		render(<ControlledTagInput />);
-		const input = screen.getByRole("textbox");
+		const input = screen.getByRole("textbox") as HTMLInputElement;
 
 		fireEvent.change(input, { target: { value: "abcd" } });
 		input.setSelectionRange(1, 3);
