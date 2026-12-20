@@ -2,7 +2,7 @@
 	"name": "coffee-brew",
 	"version": "0.1.0",
 	"private": true,
-	"packageManager": "pnpm@10.30.3",
+	"packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9",
 	"scripts": {
 		"dev": "next dev",
 		"build": "next build",
@@ -57,6 +57,7 @@
 		"tailwindcss": "^4.3.5",
 		"tsx": "^4.23.16",
 		"typescript": "^7.1.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	}
 }

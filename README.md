@@ -170,8 +170,8 @@ High-level behavior:
 
 ## Prerequisites
 
-- Node.js 20+ recommended
-- pnpm 10+
+- Node.js 26 LTS recommended (22.12+ or 24 also work)
+- pnpm 12 (pinned through `packageManager`; run `corepack enable`)
 - Supabase project (URL, anon key, service role key, database URL)
 - Optional for full feature set:
   - Resend account + verified sender
