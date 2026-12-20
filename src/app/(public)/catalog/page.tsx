@@ -62,8 +62,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 	const tag = getFirstParam(params.tag).trim().toLowerCase();
 	const method = getFirstParam(params.method).trim().toLowerCase();
 	// Methods are stored as labels ("Cold Brew") or slugs ("cold_brew") but always shown as labels;
-	// `_` matches any single character in ILIKE, so one pattern finds both.
-	const methodPattern = method.replace(/[\s_-]+/g, "_");
+	// a wildcard between the words finds both, whatever separates them.
+	const methodPattern = method.replace(/[\s_-]+/g, "%");
 	const roastery = getFirstParam(params.roastery).trim().toLowerCase();
 	const brewer = getFirstParam(params.brewer).trim().toLowerCase();
 	const minRatingParam = getFirstParam(params.minRating).trim();
