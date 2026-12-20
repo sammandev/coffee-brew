@@ -158,7 +158,9 @@ function exitWithResult(result: SpawnSyncReturns<string>) {
 
 /** Keeps the database password out of terminal and CI logs. */
 function redactDbUrl(args: string[]) {
-	return args.map((arg) => arg.replace(/(:\/\/[^:/@]+):[^@]*@/, "$1:***@"));
+	return args.map((arg) =>
+		arg.replace(/(:\/\/[^:/@]+):[^@]*@/, "$1:***@").replace(/([?&]password=)[^&\s]*/gi, "$1***"),
+	);
 }
 
 function main() {
