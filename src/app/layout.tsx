@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import Script from "next/script";
 import { AppPreferencesProvider } from "@/components/providers/app-preferences-provider";
+import { ClearOfflineDataOnAuth } from "@/components/pwa/clear-offline-data-on-auth";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { getServerPreferences } from "@/lib/i18n/server";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -84,6 +85,7 @@ export default async function RootLayout({
 					{getThemeBootstrapScript()}
 				</Script>
 				<ServiceWorkerRegister />
+				<ClearOfflineDataOnAuth />
 				<AppPreferencesProvider initialLocale={locale} initialThemePreference={themePreference}>
 					{children}
 				</AppPreferencesProvider>

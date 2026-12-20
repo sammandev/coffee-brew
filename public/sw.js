@@ -25,6 +25,10 @@ function isExcludedPath(pathname) {
 	if (pathname.startsWith("/dashboard")) return true;
 	if (pathname.startsWith("/me")) return true;
 	if (pathname.startsWith("/messages")) return true;
+	if (pathname === "/brew-log" || pathname.startsWith("/brew-log/")) return true;
+	if (pathname === "/collections" || pathname.startsWith("/collections/")) return true;
+	if (pathname === "/users" || pathname.startsWith("/users/")) return true;
+	if (pathname === "/forum" || pathname.startsWith("/forum/")) return true;
 	return false;
 }
 

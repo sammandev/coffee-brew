@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { getPreparedAuthCallbackUrl } from "@/lib/auth-callback-client";
+import { postToServiceWorker } from "@/lib/offline-recipes";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 interface SignupFormProps {
@@ -78,6 +79,8 @@ export function SignupForm({ enableGoogleLogin = true }: SignupFormProps) {
 			setError(signUpError.message);
 			return;
 		}
+
+		void postToServiceWorker({ type: "clear-user-data" });
 
 		if (newsletterOptIn) {
 			await fetch("/api/newsletter/subscribe", {

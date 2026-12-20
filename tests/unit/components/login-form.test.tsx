@@ -8,6 +8,7 @@ const mockPush = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockSignInWithOtp = vi.fn();
 const mockSignInWithOAuth = vi.fn();
+const mockPostToServiceWorker = vi.fn();
 
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({
@@ -24,6 +25,10 @@ vi.mock("@/lib/supabase/browser", () => ({
 			signInWithOAuth: mockSignInWithOAuth,
 		},
 	}),
+}));
+
+vi.mock("@/lib/offline-recipes", () => ({
+	postToServiceWorker: mockPostToServiceWorker,
 }));
 
 vi.mock("@/components/providers/app-preferences-provider", () => ({
@@ -57,10 +62,25 @@ describe("LoginForm", () => {
 		mockSignInWithPassword.mockReset();
 		mockSignInWithOtp.mockReset();
 		mockSignInWithOAuth.mockReset();
+		mockPostToServiceWorker.mockReset();
 		vi.stubGlobal(
 			"fetch",
 			vi.fn(async () => Response.json({ callbackUrl: PREPARED_CALLBACK_URL })),
 		);
+	});
+
+	it("clears offline user data after a successful password sign-in", async () => {
+		mockSignInWithPassword.mockResolvedValue({ error: null });
+		render(<LoginForm />);
+
+		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "brew@example.com" } });
+		fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+		fireEvent.click(screen.getByRole("button", { name: "Sign in with Email" }));
+
+		await waitFor(() => {
+			expect(mockPostToServiceWorker).toHaveBeenCalledWith({ type: "clear-user-data" });
+			expect(mockPush).toHaveBeenCalled();
+		});
 	});
 
 	afterEach(() => {

@@ -185,6 +185,11 @@ describe("public service worker", () => {
 			"/dashboard/settings",
 			"/me/profile",
 			"/messages/inbox",
+			"/brew-log",
+			"/collections",
+			"/collections/share/shared-token",
+			"/users/user-1",
+			"/forum/thread-1",
 		];
 
 		for (const path of excludedPaths) {
