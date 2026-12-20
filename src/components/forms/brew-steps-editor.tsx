@@ -205,7 +205,7 @@ export function BrewStepsEditor({ locale, steps, onChange, onSuggest }: BrewStep
 					onClick={() =>
 						onChange([
 							...steps,
-							{ key: newKey(), kind: "pour", title: "", instruction: "", durationSeconds: "30", waterGrams: "" },
+							{ key: newKey(), kind: "pour", title: "", instruction: "", durationSeconds: "", waterGrams: "" },
 						])
 					}
 				>
