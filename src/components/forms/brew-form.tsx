@@ -113,6 +113,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 		[initialValues],
 	);
 
+	const [stage, setStage] = useState(0);
 	const [notes, setNotes] = useState(defaults.notes);
 	const [imageAlt, setImageAlt] = useState(defaults.imageAlt);
 	const [beanProcess, setBeanProcess] = useState(defaults.beanProcess);
@@ -304,10 +305,68 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 		router.refresh();
 	}
 
+	const stageLabels =
+		locale === "id" ? ["Dasar", "Takaran", "Langkah", "Terbitkan"] : ["Basics", "Amounts", "Steps", "Publish"];
+
+	// Phones show one stage at a time. Hidden stages stay mounted so their values are still submitted.
+	function stageClass(index: number) {
+		return `space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5${index === stage ? "" : " max-md:hidden"}`;
+	}
+
+	function goToStage(index: number) {
+		setStage(index);
+		formRef.current?.scrollIntoView({ block: "start" });
+	}
+
+	function onNextStage() {
+		const fields = formRef.current?.querySelectorAll<HTMLInputElement>(
+			`[data-stage="${stage}"] :is(input, select, textarea)`,
+		);
+		for (const field of fields ?? []) {
+			if (!field.reportValidity()) return;
+		}
+		goToStage(stage + 1);
+	}
+
+	// A required field on a hidden stage cannot show its message, so open that stage and ask again.
+	function onInvalidField(event: React.FormEvent<HTMLFormElement>) {
+		const field = event.target as HTMLInputElement;
+		// The browser reports every invalid field in order. Only the first one decides which stage opens.
+		if (field !== formRef.current?.querySelector(":is(input, select, textarea):invalid")) return;
+		const fieldStage = Number(field.closest<HTMLElement>("[data-stage]")?.dataset.stage ?? stage);
+		if (fieldStage === stage) return;
+		event.preventDefault();
+		setStage(fieldStage);
+		requestAnimationFrame(() => field.reportValidity());
+	}
+
 	return (
 		<>
-			<form ref={formRef} onSubmit={onSubmit} className="space-y-5 rounded-3xl border bg-(--surface-elevated) p-4 sm:p-6">
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+			<form
+				ref={formRef}
+				onSubmit={onSubmit}
+				onInvalidCapture={onInvalidField}
+				className="scroll-mt-24 space-y-5 rounded-3xl border bg-(--surface-elevated) p-4 sm:p-6"
+			>
+				<ol className="grid grid-cols-4 gap-1 md:hidden">
+					{stageLabels.map((label, index) => (
+						<li key={label}>
+							<button
+								type="button"
+								onClick={() => goToStage(index)}
+								aria-current={index === stage ? "step" : undefined}
+								className={`flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2 text-xs font-semibold ${
+									index === stage ? "bg-(--espresso) text-(--surface-elevated)" : "text-(--muted)"
+								}`}
+							>
+								<span className="tabular-nums">{index + 1}</span>
+								<span>{label}</span>
+							</button>
+						</li>
+					))}
+				</ol>
+
+				<section data-stage={0} className={stageClass(0)}>
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">
 							{locale === "id" ? "Info Dasar Brew" : "Basic Brew Info"}
@@ -334,7 +393,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					</div>
 				</section>
 
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+				<section data-stage={0} className={stageClass(0)}>
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">
 							{locale === "id" ? "Metadata Bean dan Metode" : "Bean/Method Metadata"}
@@ -416,7 +475,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					</div>
 				</section>
 
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+				<section data-stage={1} className={stageClass(1)}>
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">
 							{locale === "id" ? "Parameter Seduh" : "Brew Parameters"}
@@ -523,7 +582,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					</p>
 				</section>
 
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+				<section data-stage={2} className={stageClass(2)}>
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">{locale === "id" ? "Langkah Seduh" : "Brew Steps"}</h3>
 						<p className="text-xs text-(--muted)">
@@ -535,7 +594,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					<BrewStepsEditor locale={locale} steps={steps} onChange={setSteps} onSuggest={suggestSteps} />
 				</section>
 
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+				<section data-stage={3} className={stageClass(3)}>
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div>
 							<h3 className="font-heading text-xl text-(--espresso)">
@@ -654,7 +713,7 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 					{imageError ? <p className="text-sm text-(--danger)">{imageError}</p> : null}
 				</section>
 
-				<section className="space-y-4 rounded-2xl border bg-(--surface) p-4 sm:p-5">
+				<section data-stage={3} className={stageClass(3)}>
 					<div>
 						<h3 className="font-heading text-xl text-(--espresso)">
 							{locale === "id" ? "Catatan, Status, dan Tag" : "Notes + Status + Tags"}
@@ -686,6 +745,15 @@ export function BrewForm({ mode, brewId, redirectPath = "/me", initialSteps, ini
 						<RichTextEditor id="notes" name="notes" value={notes} onChange={setNotes} maxPlainTextLength={5000} />
 					</div>
 				</section>
+
+				<div className="flex items-center justify-between gap-3 md:hidden">
+					<Button type="button" variant="outline" onClick={() => goToStage(stage - 1)} disabled={stage === 0}>
+						{locale === "id" ? "Kembali" : "Back"}
+					</Button>
+					<Button type="button" variant="secondary" onClick={onNextStage} disabled={stage === stageLabels.length - 1}>
+						{locale === "id" ? "Lanjut" : "Next"}
+					</Button>
+				</div>
 
 				{error ? <p className="text-sm text-(--danger)">{error}</p> : null}
 
