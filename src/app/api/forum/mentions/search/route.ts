@@ -3,8 +3,6 @@ import { apiError, apiOk } from "@/lib/api";
 import { clientEnv } from "@/lib/config/client";
 import { forumMentionSearchSchema } from "@/lib/validators";
 
-export const runtime = "edge";
-
 function escapeLikePattern(value: string) {
 	return value.replace(/[%_\\]/g, "\\$&");
 }
