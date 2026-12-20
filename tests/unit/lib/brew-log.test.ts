@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scaleGrams } from "@/lib/brew-guide";
 import { groupBrewSessions, repeatFactor, summarizeBrewLog } from "@/lib/brew-log";
 
 function session(overrides: Partial<Parameters<typeof groupBrewSessions>[0][number]>) {
@@ -68,7 +69,7 @@ describe("summarizeBrewLog", () => {
 
 describe("repeatFactor", () => {
 	const amounts = (coffee_dose_grams: number | null, water_grams: number | null) => ({ coffee_dose_grams, water_grams });
-	const scaled = (value: number, factor: number) => Math.round(value * factor * 10) / 10;
+	const scaled = (value: number, factor: number) => scaleGrams(value, factor);
 
 	it("returns the batch size of a past brew relative to the recipe", () => {
 		expect(repeatFactor(amounts(30, 500), amounts(15, 250))).toBe(2);
@@ -85,6 +86,22 @@ describe("repeatFactor", () => {
 		const factor = repeatFactor(amounts(7.6, 125), amounts(15.1, 250));
 		expect(scaled(15.1, factor)).toBe(7.6);
 		expect(scaled(250, factor)).toBe(125);
+	});
+
+	it("reproduces both amounts when water was rounded to whole grams", () => {
+		// 16 g and 133.5 g brewed at 45.3 g of coffee: the log holds 45.3 g and 378 g.
+		const factor = repeatFactor(amounts(45.3, 378), amounts(16, 133.5));
+		expect(scaleGrams(16, factor)).toBe(45.3);
+		expect(scaleGrams(133.5, factor)).toBe(378);
+	});
+
+	it("reproduces both amounts when they sit on a rounding edge", () => {
+		const factor = repeatFactor(amounts(scaleGrams(8.1, 1.5), scaleGrams(41.7, 1.5)), amounts(8.1, 41.7));
+		expect(factor).toBe(1.5);
+	});
+
+	it("follows the logged water when the recipe changed and no factor fits both", () => {
+		expect(repeatFactor(amounts(15, 500), amounts(15, 250))).toBe(2);
 	});
 
 	it("uses the dose when water is unknown", () => {
