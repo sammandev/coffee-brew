@@ -10,6 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
 		display: "standalone",
 		background_color: "#faf6f0",
 		theme_color: "#33211a",
+		shortcuts: [{ name: "Saved recipes", url: "/offline" }],
 		icons: [
 			{
 				src: "/icons/icon-192.png",
