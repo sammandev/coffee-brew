@@ -187,11 +187,70 @@ export default async function LandingPage() {
 		.slice(0, 3)
 		.map((section) => section.id);
 
+	const imageSectionIds = landingSections
+		.filter((section) => {
+			const config = resolveLocalizedConfig(locale, section.config, section.config_id);
+			return section.section_type !== "hero" && typeof config.assetUrl === "string" && config.assetUrl.trim().length > 0;
+		})
+		.map((section) => section.id);
+
+	const firstBrew = showcase.featuredBrews[0];
+	const howSteps =
+		locale === "id"
+			? [
+					["Pilih resep", "Telusuri resep komunitas untuk V60, AeroPress, espresso, cold brew, dan lainnya."],
+					["Sesuaikan porsi", "Ubah takaran kopi atau jumlah cangkir; air di setiap langkah ikut dihitung ulang."],
+					["Ikuti timer", "Satu langkah di layar, hitung mundur besar, total air, dan isyarat suara saat berganti langkah."],
+				]
+			: [
+					["Pick a recipe", "Browse community recipes for V60, AeroPress, espresso, cold brew and more."],
+					["Scale it to your cup", "Change the dose or number of cups; the water for every step is recalculated."],
+					[
+						"Follow the timer",
+						"One step on screen, a large countdown, the running water total and a sound cue at each change.",
+					],
+				];
+	const howItWorks = (
+		<section id="how-it-works" className="scroll-mt-24">
+			<div className="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<h2 className="font-heading text-3xl tracking-tight text-(--espresso) sm:text-4xl">
+						{locale === "id" ? "Seduh sambil dipandu" : "Brew along, step by step"}
+					</h2>
+					<p className="mt-2 max-w-xl text-(--muted)">
+						{locale === "id"
+							? "Letakkan ponsel di samping timbangan. Layar tetap menyala selama Anda menyeduh."
+							: "Put your phone next to the scale. The screen stays awake while you brew."}
+					</p>
+				</div>
+				{firstBrew ? (
+					<Link
+						href={`/brew/${firstBrew.id}/guide`}
+						className="inline-flex h-11 items-center rounded-full bg-(--espresso) px-5 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
+					>
+						{locale === "id" ? "Coba dengan" : "Try it with"} {firstBrew.name}
+					</Link>
+				) : null}
+			</div>
+			<ol className="mt-6 grid gap-4 md:grid-cols-3">
+				{howSteps.map(([title, description], index) => (
+					<li key={title} className="rounded-3xl border bg-(--surface-elevated) p-5 shadow-(--shadow-card) sm:p-6">
+						<span className="flex h-10 w-10 items-center justify-center rounded-full bg-(--crema)/35 font-heading text-lg text-(--espresso)">
+							{index + 1}
+						</span>
+						<h3 className="mt-4 font-heading text-xl text-(--espresso)">{title}</h3>
+						<p className="mt-2 text-sm leading-relaxed text-(--muted)">{description}</p>
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+
 	return (
-		<div className="space-y-10">
+		<div className="space-y-12 sm:space-y-16">
 			{/* Optional Site Title */}
 			{(settings.home_title_en || settings.home_title_id || settings.home_subtitle_en || settings.home_subtitle_id) && (
-				<section className="rounded-3xl border border-(--sand)/30 bg-(--surface-elevated) p-6 sm:p-8">
+				<section className="rounded-3xl border bg-(--surface-elevated) shadow-(--shadow-card) p-6 sm:p-8">
 					<h1 className="font-heading text-4xl tracking-tight text-(--espresso)">
 						{locale === "id"
 							? (settings.home_title_id ?? settings.home_title_en)
@@ -208,21 +267,22 @@ export default async function LandingPage() {
 			)}
 
 			{/* Dynamic Landing Sections */}
-			<div className="space-y-8">
-				{landingSections.map((section, index) => (
-					<div className="fade-up" style={{ animationDelay: `${index * 80}ms` }} key={section.id}>
-						<LandingSectionRenderer
-							section={section}
-							locale={locale}
-							eagerImage={prioritizedImageSectionIds.includes(section.id)}
-						/>
-					</div>
-				))}
-			</div>
+			{landingSections.map((section, index) => (
+				<div className="fade-up" style={{ animationDelay: `${index * 80}ms` }} key={section.id}>
+					<LandingSectionRenderer
+						section={section}
+						locale={locale}
+						eagerImage={prioritizedImageSectionIds.includes(section.id)}
+						reverse={imageSectionIds.indexOf(section.id) % 2 === 1}
+					/>
+					{section.section_type === "hero" ? <div className="mt-12 sm:mt-16">{howItWorks}</div> : null}
+				</div>
+			))}
+			{landingSections.some((section) => section.section_type === "hero") ? null : howItWorks}
 
 			{/* Why Coffee Brew Lab */}
 			<section
-				className="fade-up rounded-3xl border border-(--sand)/30 bg-(--surface-elevated) p-6 sm:p-10"
+				className="fade-up rounded-3xl border bg-(--surface-elevated) shadow-(--shadow-card) p-6 sm:p-10"
 				style={{ animationDelay: "200ms" }}
 			>
 				<h2 className="text-center font-heading text-3xl tracking-tight text-(--espresso) sm:text-4xl">
@@ -238,7 +298,7 @@ export default async function LandingPage() {
 					).map((item) => (
 						<div
 							key={item.icon}
-							className="group rounded-2xl border border-(--sand)/25 bg-(--surface) p-6 text-center transition hover:border-(--accent)/30 hover:shadow-md"
+							className="group rounded-2xl border bg-(--surface) p-6 text-center transition hover:border-(--accent)/30 hover:shadow-md"
 						>
 							<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-(--accent)/10 text-(--accent) transition group-hover:bg-(--accent)/15">
 								{item.icon === "precision" && (
@@ -304,10 +364,10 @@ export default async function LandingPage() {
 
 			{/* Featured Brew Catalog */}
 			<section
-				className="fade-up overflow-hidden rounded-3xl border border-(--sand)/30 bg-(--surface-elevated)"
+				className="fade-up overflow-hidden rounded-3xl border bg-(--surface-elevated) shadow-(--shadow-card)"
 				style={{ animationDelay: "280ms" }}
 			>
-				<div className="flex flex-wrap items-end justify-between gap-4 border-b border-(--sand)/20 px-6 py-6 sm:px-8">
+				<div className="flex flex-wrap items-end justify-between gap-4 border-b px-5 py-5 sm:px-8 sm:py-6">
 					<div>
 						<h2 className="font-heading text-3xl tracking-tight text-(--espresso)">{t("landing.featuredTitle")}</h2>
 						<p className="mt-1 text-(--muted)">{t("landing.featuredDesc")}</p>
@@ -337,7 +397,7 @@ export default async function LandingPage() {
 
 				<div className="grid grid-cols-1 gap-0 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
 					{/* Featured Brews (left column) */}
-					<div className="border-b border-(--sand)/20 p-6 sm:p-8 xl:border-b-0 xl:border-r">
+					<div className="border-b p-5 sm:p-8 xl:border-b-0 xl:border-r">
 						<h3 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-(--muted)">
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -355,30 +415,28 @@ export default async function LandingPage() {
 							</svg>
 							{t("landing.featuredBrews")}
 						</h3>
-						<div className="space-y-3">
-							{showcase.featuredBrews.slice(0, 5).map((brew) => (
+						<div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+							{showcase.featuredBrews.slice(0, 6).map((brew) => (
 								<Link
 									key={brew.id}
 									href={`/brew/${brew.id}`}
-									className="group/card flex items-start gap-4 rounded-2xl border border-(--sand)/20 bg-(--surface) p-4 transition hover:border-(--accent)/25 hover:shadow-sm"
+									className="group/card overflow-hidden rounded-2xl border bg-(--surface) transition hover:shadow-(--shadow-card)"
 								>
-									<div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-(--sand)/30">
+									<div className="relative aspect-4/3 overflow-hidden">
 										<Image
 											src={resolveBrewImageUrl(brew.image_url)}
 											alt={brew.image_alt || brew.name}
 											fill
-											sizes="64px"
-											className="object-cover transition-transform duration-300 group-hover/card:scale-110"
+											sizes="(max-width: 768px) 50vw, 260px"
+											className="object-cover transition-transform duration-300 group-hover/card:scale-105"
 										/>
 									</div>
-									<div className="min-w-0 flex-1">
-										<p className="truncate font-semibold text-(--espresso) transition group-hover/card:text-(--accent)">
-											{brew.name}
+									<div className="p-3">
+										<p className="line-clamp-1 font-semibold text-(--espresso)">{brew.name}</p>
+										<p className="line-clamp-1 text-xs text-(--muted)">
+											{brew.brew_method} · {brew.brand_roastery}
 										</p>
-										<p className="mt-0.5 text-sm text-(--muted)">
-											{brew.brew_method} - {brew.brand_roastery}
-										</p>
-										<div className="mt-2 flex items-center gap-2">
+										<div className="mt-1.5">
 											{brew.review_total > 0 ? (
 												<RatingMeta rating={brew.rating_avg} reviews={brew.review_total} reviewLabel={t("landing.reviews")} />
 											) : (
@@ -392,7 +450,7 @@ export default async function LandingPage() {
 					</div>
 
 					{/* Top Rated Brews (right column) */}
-					<div className="p-6 sm:p-8">
+					<div className="p-5 sm:p-8">
 						<h3 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-(--muted)">
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -415,7 +473,7 @@ export default async function LandingPage() {
 								<Link
 									key={brew.id}
 									href={`/brew/${brew.id}`}
-									className="group/card flex items-center gap-4 rounded-2xl border border-(--sand)/20 bg-(--surface) p-4 transition hover:border-(--accent)/25 hover:shadow-sm"
+									className="group/card flex items-center gap-4 rounded-2xl border bg-(--surface) p-4 transition hover:border-(--accent)/25 hover:shadow-sm"
 								>
 									<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--accent)/10 text-sm font-bold text-(--accent)">
 										{index + 1}
@@ -449,7 +507,7 @@ export default async function LandingPage() {
 
 			{/* FAQ Section */}
 			<section
-				className="fade-up rounded-3xl border border-(--sand)/30 bg-(--surface-elevated) p-6 sm:p-10"
+				className="fade-up rounded-3xl border bg-(--surface-elevated) shadow-(--shadow-card) p-6 sm:p-10"
 				style={{ animationDelay: "360ms" }}
 			>
 				<div className="mx-auto max-w-3xl text-center">
@@ -460,7 +518,7 @@ export default async function LandingPage() {
 					{faqItems.map((item) => (
 						<details
 							key={item.id}
-							className="group rounded-2xl border border-(--sand)/25 bg-(--surface) transition-shadow hover:shadow-sm [[open]]:shadow-md"
+							className="group rounded-2xl border bg-(--surface) transition-shadow hover:shadow-sm [[open]]:shadow-md"
 						>
 							<summary className="flex cursor-pointer items-center justify-between gap-4 p-5 font-semibold text-(--espresso)">
 								<span>{locale === "id" ? item.question_id : item.question_en}</span>
@@ -480,7 +538,7 @@ export default async function LandingPage() {
 									<path d="m6 9 6 6 6-6" />
 								</svg>
 							</summary>
-							<div className="border-t border-(--sand)/20 px-5 pb-5 pt-4">
+							<div className="border-t px-5 pb-5 pt-4">
 								<p className="text-sm leading-relaxed text-(--muted)">{locale === "id" ? item.answer_id : item.answer_en}</p>
 							</div>
 						</details>
@@ -510,7 +568,7 @@ export default async function LandingPage() {
 					<p className="mx-auto mt-3 max-w-xl text-(--muted)">{t("landing.joinDesc")}</p>
 					<Link
 						href="/signup"
-						className="mt-6 inline-flex items-center gap-2 rounded-full bg-(--espresso) px-8 py-3.5 text-sm font-semibold text-(--surface-elevated) shadow-lg shadow-(--espresso)/20 transition hover:shadow-xl hover:brightness-110"
+						className="mt-6 inline-flex items-center gap-2 h-13 rounded-full bg-(--espresso) px-8 text-base font-semibold text-(--surface-elevated) transition hover:opacity-90"
 					>
 						{t("landing.getStarted")}
 						<svg
@@ -534,7 +592,7 @@ export default async function LandingPage() {
 
 			{/* Newsletter */}
 			<section
-				className="fade-up rounded-3xl border border-(--sand)/30 bg-(--surface-elevated) p-6 sm:p-10"
+				className="fade-up rounded-3xl border bg-(--surface-elevated) shadow-(--shadow-card) p-6 sm:p-10"
 				style={{ animationDelay: "520ms" }}
 			>
 				<div className="mx-auto max-w-2xl text-center">

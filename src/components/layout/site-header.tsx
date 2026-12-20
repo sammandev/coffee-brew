@@ -37,15 +37,15 @@ export async function SiteHeader() {
 	const displayName = profile?.display_name?.trim() || user?.email?.split("@")[0] || "User";
 
 	return (
-		<header className="sticky top-0 z-40 border-b border-(--border) bg-(--surface)/95 shadow-[0_6px_30px_-24px_var(--overlay)] backdrop-blur">
-			<div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-				<div className="flex items-center gap-3">
-					<Link href="/" className="flex items-center gap-2 rounded-full px-1 py-1 transition hover:bg-[var(--sand)]/15">
-						<Image src="/coffee-brew-mark.svg" alt={settings.app_name} width={34} height={34} />
-						<span className="font-heading text-2xl text-(--espresso)">{settings.app_name}</span>
+		<header className="sticky top-0 z-40 border-b bg-(--background)/85 backdrop-blur-md">
+			<div className="mx-auto flex w-full max-w-7xl items-center h-16 justify-between gap-3 px-4 sm:px-6 lg:px-8">
+				<div className="flex min-w-0 items-center gap-6">
+					<Link href="/" className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-2">
+						<Image src="/coffee-brew-mark.svg" alt={settings.app_name} width={32} height={32} />
+						<span className="truncate font-heading text-xl text-(--espresso) sm:text-2xl">{settings.app_name}</span>
 					</Link>
 
-					<nav className="hidden items-center gap-2 text-sm font-medium text-foreground lg:flex">
+					<nav className="hidden items-center gap-1 text-sm font-medium text-(--muted) lg:flex">
 						<NavLinks baseLinks={settings.navbar_links} />
 					</nav>
 				</div>

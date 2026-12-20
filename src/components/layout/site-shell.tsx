@@ -1,13 +1,31 @@
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { getSessionContext } from "@/lib/auth";
+
+export const SHELL_BACKGROUND =
+	"relative min-h-dvh bg-[radial-gradient(60rem_30rem_at_50%_-10rem,color-mix(in_oklab,var(--crema)_16%,transparent),transparent)] text-foreground";
 
 export async function SiteShell({ children }: { children: React.ReactNode }) {
+	const session = await getSessionContext();
+
 	return (
-		<div className="relative min-h-screen bg-[radial-gradient(circle_at_top_left,color-mix(in_oklab,var(--crema)_20%,transparent)_0%,transparent_32%),linear-gradient(160deg,color-mix(in_oklab,var(--background)_95%,black)_0%,var(--background)_100%)] text-foreground">
-			<div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(35deg,color-mix(in_oklab,var(--moss)_12%,transparent),transparent_50%),linear-gradient(145deg,color-mix(in_oklab,var(--espresso)_14%,transparent),transparent_56%)]" />
+		<div className={SHELL_BACKGROUND}>
+			<a
+				href="#main"
+				className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-(--espresso) focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-(--surface-elevated)"
+			>
+				Skip to content
+			</a>
 			<SiteHeader />
-			<main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+			<main id="main" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+				{children}
+			</main>
 			<SiteFooter />
+			<MobileTabBar
+				isAuthenticated={Boolean(session)}
+				accountHref={session && session.role !== "user" ? "/dashboard" : "/me"}
+			/>
 		</div>
 	);
 }

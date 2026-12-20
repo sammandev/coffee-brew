@@ -1,41 +1,46 @@
 @import "tailwindcss";
 
 :root {
-	--espresso: #3a2518;
-	--crema: #d9a96d;
-	--oat: #f8f1e8;
-	--sand: #dcc3a5;
-	--moss: #5f6d4f;
-	--charcoal: #2f2621;
+	--espresso: #33211a;
+	--crema: #d59f5c;
+	--oat: #faf6f0;
+	--sand: #dcc7ad;
+	--moss: #4f6240;
+	--charcoal: #261c16;
 
-	--background: #f8f1e8;
-	--foreground: #2f2621;
-	--surface: #fffaf3;
-	--surface-elevated: #fffcf5;
-	--muted: #705f50;
-	--border: color-mix(in oklab, #dcc3a5 48%, transparent);
-	--accent: #5f6d4f;
-	--danger: #8f2626;
-	--overlay: rgba(42, 26, 17, 0.58);
+	--background: #faf6f0;
+	--foreground: #261c16;
+	--surface: #fffdf9;
+	--surface-elevated: #ffffff;
+	--muted: #66574b;
+	--border: #e7dccd;
+	--accent: #4f6240;
+	--danger: #a12b2b;
+	--overlay: rgba(38, 24, 16, 0.6);
+	--shadow-card: 0 1px 2px rgba(51, 33, 26, 0.05), 0 8px 24px -16px rgba(51, 33, 26, 0.25);
+	--shadow-raised: 0 2px 4px rgba(51, 33, 26, 0.06), 0 18px 40px -20px rgba(51, 33, 26, 0.35);
 }
 
 :root[data-theme="dark"] {
-	--espresso: #f2dfcb;
+	--espresso: #f4e4d2;
 	--crema: #e2b172;
-	--oat: #14100d;
-	--sand: #4f3d2f;
-	--moss: #92a884;
-	--charcoal: #f2e7db;
+	--oat: #120e0b;
+	--sand: #54412f;
+	--moss: #a3b993;
+	--charcoal: #1a1310;
 
-	--background: #14100d;
-	--foreground: #f2e7db;
-	--surface: #1c1511;
-	--surface-elevated: #251b16;
-	--muted: #b7a89a;
-	--border: color-mix(in oklab, #7f654d 42%, transparent);
-	--accent: #92a884;
-	--danger: #dc6d6d;
-	--overlay: rgba(10, 8, 7, 0.7);
+	--background: #120e0b;
+	--foreground: #f3e9de;
+	--surface: #1a1410;
+	--surface-elevated: #221a15;
+	--muted: #bdae9f;
+	--border: #3a2d23;
+	--accent: #a3b993;
+	--danger: #e57f7f;
+	--overlay: rgba(6, 4, 3, 0.75);
+	--shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--shadow-raised: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
+	color-scheme: dark;
 }
 
 @theme inline {
@@ -55,11 +60,44 @@ body {
 	min-height: 100%;
 }
 
+html {
+	-webkit-text-size-adjust: 100%;
+	scroll-padding-top: 5rem;
+}
+
 body {
-	min-height: 100vh;
+	min-height: 100dvh;
 	background: var(--background);
 	color: var(--foreground);
 	font-family: var(--font-body), sans-serif;
+	line-height: 1.6;
+	text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+	letter-spacing: -0.01em;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fade-up {
+		animation: none;
+	}
+}
+
+.no-scrollbar {
+	scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
 }
 
 .font-heading {
