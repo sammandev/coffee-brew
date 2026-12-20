@@ -169,6 +169,15 @@ const adviceCases = [
 	},
 ] as const;
 
+function getAdviceCase(issues: readonly string[], method: string) {
+	return adviceCases.find(
+		(candidate) =>
+			candidate.method === method &&
+			candidate.issues.length === issues.length &&
+			issues.every((issue) => (candidate.issues as readonly string[]).includes(issue)),
+	);
+}
+
 describe("getBrewAdvice", () => {
 	it.each(adviceCases)("returns the $method advice in both locales", ({ issues, method, en, id }) => {
 		expect(getBrewAdvice([...issues], method, "en")).toBe(en);
@@ -176,11 +185,12 @@ describe("getBrewAdvice", () => {
 	});
 
 	it.each(["en", "id"] as const)("uses the first matching rule when multiple issues are present in %s", (locale) => {
-		const copyKey = locale;
-		expect(getBrewAdvice(["sour", "bitter", "weak", "strong"], "V60", locale)).toBe(adviceCases[0]?.[copyKey]);
-		expect(getBrewAdvice(["sour", "weak"], "V60", locale)).toBe(adviceCases[2]?.[copyKey]);
-		expect(getBrewAdvice(["bitter", "weak"], "V60", locale)).toBe(adviceCases[6]?.[copyKey]);
-		expect(getBrewAdvice(["weak", "strong"], "V60", locale)).toBe(adviceCases[10]?.[copyKey]);
+		expect(getBrewAdvice(["sour", "bitter", "weak", "strong"], "V60", locale)).toBe(
+			getAdviceCase(["sour", "bitter"], "V60")?.[locale],
+		);
+		expect(getBrewAdvice(["sour", "weak"], "V60", locale)).toBe(getAdviceCase(["sour"], "V60")?.[locale]);
+		expect(getBrewAdvice(["bitter", "weak"], "V60", locale)).toBe(getAdviceCase(["bitter"], "V60")?.[locale]);
+		expect(getBrewAdvice(["weak", "strong"], "V60", locale)).toBe(getAdviceCase(["weak"], "V60")?.[locale]);
 	});
 
 	it("returns null when there are no issues", () => {
