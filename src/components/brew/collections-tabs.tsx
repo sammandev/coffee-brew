@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MethodRecommendationChips } from "@/components/brew/method-recommendation-chips";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getMessage } from "@/lib/i18n/messages";
 import { formatDate } from "@/lib/utils";
@@ -145,7 +146,7 @@ export function CollectionsTabs({ history, locale, onRemoveWishlist, wishlist }:
 											className="object-cover transition-transform duration-300 group-hover:scale-105"
 										/>
 										<span className="absolute top-3 left-3 z-10 rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm">
-											{item.brew.brew_method}
+											{formatMethodLabel(item.brew.brew_method)}
 										</span>
 										{item.my_star_rating != null ? (
 											<span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-(--surface-elevated)/90 px-2 py-1 text-xs font-semibold text-(--accent) shadow-sm backdrop-blur-sm">
@@ -213,7 +214,7 @@ export function CollectionsTabs({ history, locale, onRemoveWishlist, wishlist }:
 										className="object-cover transition-transform duration-300 group-hover:scale-105"
 									/>
 									<span className="absolute top-3 left-3 z-10 rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm">
-										{item.brew.brew_method}
+										{formatMethodLabel(item.brew.brew_method)}
 									</span>
 									{item.my_overall != null ? (
 										<span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-(--surface-elevated)/90 px-2 py-1 text-xs font-semibold text-(--accent) shadow-sm backdrop-blur-sm">

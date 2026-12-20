@@ -3,6 +3,7 @@ import { requireRole } from "@/components/auth-guard";
 import { ForumBreadcrumbs } from "@/components/forum/forum-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -56,7 +57,7 @@ export default async function MePage() {
 					{brews.map((brew) => (
 						<Card key={brew.id}>
 							<CardTitle>{brew.name}</CardTitle>
-							<CardDescription className="mt-1">{brew.brew_method}</CardDescription>
+							<CardDescription className="mt-1">{formatMethodLabel(brew.brew_method)}</CardDescription>
 							<p className="mt-3 text-sm text-(--muted)">Status: {brew.status}</p>
 							<p className="text-xs text-(--muted)">
 								{locale === "id" ? "Diperbarui" : "Updated"} {formatDate(brew.updated_at, locale)}

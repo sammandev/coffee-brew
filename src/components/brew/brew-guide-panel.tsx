@@ -64,11 +64,11 @@ export function BrewGuidePanel({
 	}
 
 	const summary = [
-		{ label: copy.coffee, value: recipe.coffeeDoseGrams !== null ? formatGrams(recipe.coffeeDoseGrams) : "-" },
-		{ label: copy.water, value: recipe.waterGrams !== null ? formatGrams(recipe.waterGrams) : "-" },
-		{ label: copy.ratio, value: ratio ?? "-" },
+		{ label: copy.coffee, value: recipe.coffeeDoseGrams !== null ? formatGrams(recipe.coffeeDoseGrams) : null },
+		{ label: copy.water, value: recipe.waterGrams !== null ? formatGrams(recipe.waterGrams) : null },
+		{ label: copy.ratio, value: ratio },
 		{ label: copy.time, value: formatClock(timeline.totalSeconds || brewTimeSeconds) },
-	];
+	].filter((item) => item.value !== null);
 
 	return (
 		<section aria-labelledby="brew-guide-title" className="overflow-hidden rounded-3xl border bg-(--surface-elevated)">
@@ -94,9 +94,12 @@ export function BrewGuidePanel({
 				</Link>
 			</div>
 
-			<dl className="grid grid-cols-2 divide-x divide-y border-b sm:grid-cols-4 sm:divide-y-0">
+			<dl className="flex flex-wrap border-b">
 				{summary.map((item) => (
-					<div key={item.label} className="px-4 py-3 sm:px-6">
+					<div
+						key={item.label}
+						className="min-w-[50%] flex-1 border-b border-r px-4 py-3 last:border-r-0 sm:min-w-0 sm:border-b-0 sm:px-6"
+					>
 						<dt className="text-xs uppercase tracking-wide text-(--muted)">{item.label}</dt>
 						<dd className="font-heading text-xl tabular-nums text-(--espresso)">{item.value}</dd>
 					</div>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { NewsletterInlineForm } from "@/components/forms/newsletter-inline-form";
 import { LandingSectionRenderer } from "@/components/layout/landing-section-renderer";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { resolveLocalizedConfig } from "@/lib/i18n/localize";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -434,7 +435,7 @@ export default async function LandingPage() {
 									<div className="p-3">
 										<p className="line-clamp-1 font-semibold text-(--espresso)">{brew.name}</p>
 										<p className="line-clamp-1 text-xs text-(--muted)">
-											{brew.brew_method} · {brew.brand_roastery}
+											{formatMethodLabel(brew.brew_method)} · {brew.brand_roastery}
 										</p>
 										<div className="mt-1.5">
 											{brew.review_total > 0 ? (
@@ -483,7 +484,7 @@ export default async function LandingPage() {
 											{brew.name}
 										</p>
 										<p className="text-xs text-(--muted)">
-											{brew.brew_method} - {brew.brand_roastery}
+											{formatMethodLabel(brew.brew_method)} - {brew.brand_roastery}
 										</p>
 										<div className="mt-1.5 flex items-center gap-2">
 											{brew.review_total > 0 ? (

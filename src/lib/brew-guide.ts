@@ -386,7 +386,18 @@ export function buildTimeline(steps: BrewStep[]): BrewTimeline {
 
 export function formatClock(seconds: number): string {
 	const safe = Math.max(0, Math.round(seconds));
-	return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
+	const secs = String(safe % 60).padStart(2, "0");
+	if (safe < 3600) return `${Math.floor(safe / 60)}:${secs}`;
+	return `${Math.floor(safe / 3600)}:${String(Math.floor((safe % 3600) / 60)).padStart(2, "0")}:${secs}`;
+}
+
+/** Shows a stored method slug such as "cold_brew" as "Cold Brew"; labels typed by authors are left alone. */
+export function formatMethodLabel(method: string): string {
+	if (!/^[a-z0-9]+([_-][a-z0-9]+)*$/.test(method)) return method;
+	return method
+		.split(/[_-]/)
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+		.join(" ");
 }
 
 export function formatGrams(grams: number): string {

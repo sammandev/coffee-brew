@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MethodRecommendationChips } from "@/components/brew/method-recommendation-chips";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getMessage } from "@/lib/i18n/messages";
 import { cn, formatDate } from "@/lib/utils";
@@ -181,7 +182,7 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 										</div>
 									</Link>
 									<span className="absolute top-3 left-3 z-10 hidden max-w-[70%] truncate rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm sm:block">
-										{brew.brew_method}
+										{formatMethodLabel(brew.brew_method)}
 									</span>
 									{isAuthenticated ? (
 										<button
@@ -200,7 +201,7 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 								<div className="flex min-w-0 flex-1 flex-col gap-2 p-3.5 sm:gap-2.5 sm:p-5">
 									<div>
 										<p className="mb-0.5 truncate text-xs font-semibold uppercase tracking-wide text-(--moss) sm:hidden">
-											{brew.brew_method}
+											{formatMethodLabel(brew.brew_method)}
 										</p>
 										<Link href={`/brew/${brew.id}`} className="hover:underline">
 											<CardTitle className="line-clamp-2 text-base leading-snug sm:text-lg">{brew.name}</CardTitle>

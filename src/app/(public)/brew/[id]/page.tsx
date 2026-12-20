@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { RichTextContent } from "@/components/ui/rich-text-content";
 import { getSessionContext } from "@/lib/auth";
 import { canAccessBrew, canReadUnpublishedBrew } from "@/lib/brew-access";
-import { formatClock, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
+import { formatClock, formatMethodLabel, toBrewSteps, toPositiveNumber } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage, getStatusBadgeProps } from "@/lib/i18n/messages";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -131,7 +131,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 	const m = (key: Parameters<typeof getMessage>[1]) => getMessage(locale, key);
 
 	const RECIPE_ROWS = [
-		{ label: m("brew.brewMethod"), value: brew.brew_method },
+		{ label: m("brew.brewMethod"), value: formatMethodLabel(brew.brew_method) },
 		{ label: m("brew.beanProcess"), value: brew.bean_process ?? m("brew.notSet") },
 		{ label: m("brew.beans"), value: brew.coffee_beans },
 		{ label: m("brew.roastery"), value: brew.brand_roastery },
@@ -202,7 +202,7 @@ export default async function BrewDetailPage({ params }: { params: Promise<{ id:
 							className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 						/>
 						<span className="absolute top-4 left-4 z-10 rounded-full bg-(--surface-elevated)/90 px-3 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm">
-							{brew.brew_method}
+							{formatMethodLabel(brew.brew_method)}
 						</span>
 					</div>
 				</div>
