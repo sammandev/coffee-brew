@@ -1,0 +1,202 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PATCH } from "@/app/api/forum/comments/[commentId]/route";
+
+const mockRequirePermission = vi.fn();
+const mockNotifyMentions = vi.fn();
+const mockRevalidatePublicCache = vi.fn();
+let mockComment: {
+	id: string;
+	thread_id: string;
+	author_id: string;
+	content: string;
+	status: string;
+	parent_comment_id: string | null;
+	created_at: string;
+	updated_at: string;
+} | null;
+let mockThread: { is_locked: boolean } | null;
+let mockUpdatedFields: Record<string, unknown> | null;
+
+const mockFrom = vi.fn((table: string) => {
+	const query = {
+		select: vi.fn(),
+		update: vi.fn(),
+		eq: vi.fn(),
+		maybeSingle: vi.fn(),
+		single: vi.fn(),
+	};
+	query.select.mockReturnValue(query);
+	query.eq.mockReturnValue(query);
+	query.update.mockImplementation((fields: Record<string, unknown>) => {
+		mockUpdatedFields = fields;
+		return query;
+	});
+	query.maybeSingle.mockImplementation(async () => {
+		if (table === "forum_comments") return { data: mockComment, error: null };
+		if (table === "forum_threads") return { data: mockThread, error: null };
+		if (table === "profiles") return { data: { display_name: "Comment Owner", email: "owner@example.com" }, error: null };
+		return { data: null, error: null };
+	});
+	query.single.mockImplementation(async () => ({
+		data: mockComment ? { ...mockComment, content: mockUpdatedFields?.content } : null,
+		error: null,
+	}));
+	return query;
+});
+
+vi.mock("@/lib/guards", () => ({
+	requirePermission: (...args: unknown[]) => mockRequirePermission(...args),
+}));
+
+vi.mock("@/lib/forum-mentions", () => ({
+	notifyMentions: (...args: unknown[]) => mockNotifyMentions(...args),
+}));
+
+vi.mock("@/lib/cache-invalidation", () => ({
+	revalidatePublicCache: (...args: unknown[]) => mockRevalidatePublicCache(...args),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+	createSupabaseServerClient: () => ({ from: mockFrom }),
+}));
+
+function createPatchRequest(content: unknown) {
+	return new Request("http://localhost/api/forum/comments/comment-1", {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ content }),
+	});
+}
+
+function patch(content: unknown) {
+	return PATCH(createPatchRequest(content), { params: Promise.resolve({ commentId: "comment-1" }) });
+}
+
+describe("PATCH /api/forum/comments/[commentId]", () => {
+	beforeEach(() => {
+		mockRequirePermission.mockReset();
+		mockNotifyMentions.mockReset();
+		mockRevalidatePublicCache.mockReset();
+		mockFrom.mockClear();
+		mockComment = {
+			id: "comment-1",
+			thread_id: "thread-1",
+			author_id: "owner-1",
+			content: "Existing comment",
+			status: "visible",
+			parent_comment_id: null,
+			created_at: "2026-01-01T00:00:00.000Z",
+			updated_at: "2026-01-01T00:00:00.000Z",
+		};
+		mockThread = { is_locked: false };
+		mockUpdatedFields = null;
+		mockRequirePermission.mockResolvedValue({ context: { userId: "owner-1", role: "user" } });
+		mockNotifyMentions.mockResolvedValue(undefined);
+	});
+
+	it("returns 401 for signed-out users", async () => {
+		mockRequirePermission.mockResolvedValue({
+			response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+		});
+
+		const response = await patch("Updated comment");
+
+		expect(response.status).toBe(401);
+		expect(mockFrom).not.toHaveBeenCalled();
+	});
+
+	it("allows the comment owner to update content", async () => {
+		const response = await patch("<p>Updated comment</p>");
+		const body = (await response.json()) as {
+			comment: {
+				content: string;
+				parent_comment_id: string | null;
+				created_at: string;
+				updated_at: string;
+			};
+		};
+
+		expect(response.status).toBe(200);
+		expect(body.comment.content).toBe("<p>Updated comment</p>");
+		expect(body.comment).toMatchObject({
+			parent_comment_id: null,
+			created_at: "2026-01-01T00:00:00.000Z",
+			updated_at: "2026-01-01T00:00:00.000Z",
+		});
+		expect(mockUpdatedFields).toEqual({ content: "<p>Updated comment</p>" });
+		expect(mockNotifyMentions).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: "Comment Owner mentioned you in a reply",
+				linkPath: "/forum/thread-1#comment-comment-1",
+				metadata: { thread_id: "thread-1", comment_id: "comment-1", updated: true },
+			}),
+		);
+		expect(mockRevalidatePublicCache).toHaveBeenCalled();
+	});
+
+	it("returns 403 when another user tries to edit the comment", async () => {
+		mockRequirePermission.mockResolvedValue({ context: { userId: "user-2", role: "user" } });
+
+		const response = await patch("Updated comment");
+
+		expect(response.status).toBe(403);
+		expect(mockUpdatedFields).toBeNull();
+	});
+
+	it("returns 404 for a hidden comment when the viewer is not a moderator", async () => {
+		if (!mockComment) throw new Error("Comment mock was not initialized");
+		mockComment = { ...mockComment, status: "hidden" };
+
+		const response = await patch("Updated comment");
+
+		expect(response.status).toBe(404);
+		expect(mockUpdatedFields).toBeNull();
+	});
+
+	it("allows an admin to edit another user's comment", async () => {
+		mockRequirePermission.mockResolvedValue({ context: { userId: "admin-1", role: "admin" } });
+
+		const response = await patch("Updated comment");
+
+		expect(response.status).toBe(200);
+		expect(mockUpdatedFields).toEqual({ content: "<p>Updated comment</p>" });
+	});
+
+	it("returns 403 when a non-moderator edits a comment in a locked thread", async () => {
+		mockThread = { is_locked: true };
+
+		const response = await patch("Updated comment");
+		const body = (await response.json()) as { error: string };
+
+		expect(response.status).toBe(403);
+		expect(body.error).toBe("Thread is locked");
+		expect(mockUpdatedFields).toBeNull();
+	});
+
+	it("rejects empty plain-text content", async () => {
+		const response = await patch("<p></p>");
+
+		expect(response.status).toBe(400);
+		expect(mockUpdatedFields).toBeNull();
+	});
+
+	it("returns 404 for an unknown comment", async () => {
+		mockComment = null;
+
+		const response = await patch("Updated comment");
+		const body = (await response.json()) as { error: string };
+
+		expect(response.status).toBe(404);
+		expect(body.error).toBe("Comment not found");
+	});
+
+	it("returns 404 when the comment's thread is missing", async () => {
+		mockThread = null;
+
+		const response = await patch("Updated comment");
+		const body = (await response.json()) as { error: string };
+
+		expect(response.status).toBe(404);
+		expect(body.error).toBe("Thread not found");
+	});
+});
