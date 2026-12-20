@@ -48,7 +48,7 @@ export function OfflineRecipeList({ locale }: OfflineRecipeListProps) {
 							{recipe.name}
 						</a>
 						<a href={guideHref} className="rounded-full border px-4 py-2 text-sm font-semibold text-(--accent)">
-							Brew
+							{locale === "id" ? "Seduh" : "Brew"}
 						</a>
 					</li>
 				);
