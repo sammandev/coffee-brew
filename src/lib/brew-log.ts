@@ -51,5 +51,5 @@ export function repeatFactor(sessionDose: unknown, recipeDose: unknown) {
 	const logged = toPositiveNumber(sessionDose);
 	const written = toPositiveNumber(recipeDose);
 	if (!logged || !written) return 1;
-	return Math.round((logged / written) * 100) / 100;
+	return Math.round((logged / written) * 10000) / 10000;
 }

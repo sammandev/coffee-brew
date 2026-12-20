@@ -72,6 +72,11 @@ describe("repeatFactor", () => {
 		expect(repeatFactor(22.5, 15)).toBe(1.5);
 	});
 
+	it("keeps enough precision to reproduce the logged dose", () => {
+		const factor = repeatFactor(18, 21);
+		expect(Math.round(21 * factor * 10) / 10).toBe(18);
+	});
+
 	it("falls back to the recipe as written when either dose is unknown", () => {
 		expect(repeatFactor(null, 15)).toBe(1);
 		expect(repeatFactor(30, null)).toBe(1);
