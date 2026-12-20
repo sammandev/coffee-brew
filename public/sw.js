@@ -283,9 +283,12 @@ async function removeRecipe(id) {
 
 	const encodedId = encodeURIComponent(recipeId);
 	const recipeCache = await caches.open(CACHE_RECIPES);
+	const pageCache = await caches.open(CACHE_PAGES);
 	await Promise.all([
 		recipeCache.delete(`/brew/${encodedId}`),
 		recipeCache.delete(`/brew/${encodedId}/guide`),
+		pageCache.delete(`/brew/${encodedId}`, { ignoreSearch: true }),
+		pageCache.delete(`/brew/${encodedId}/guide`, { ignoreSearch: true }),
 	]);
 
 	const recipes = await readSavedRecipes(recipeCache);

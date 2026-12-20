@@ -48,9 +48,24 @@ class TestCache {
 		return undefined;
 	}
 
-	async delete(request: RequestInfo | URL) {
+	async delete(request: RequestInfo | URL, options: CacheQueryOptions = {}) {
 		const normalized = this.toRequest(request);
-		return this.entries.delete(normalized.url);
+		if (this.entries.delete(normalized.url)) return true;
+
+		if (options.ignoreSearch) {
+			const requestUrl = new URL(normalized.url);
+			let deleted = false;
+			for (const [key, entry] of this.entries) {
+				const entryUrl = new URL(entry.request.url);
+				if (entryUrl.origin === requestUrl.origin && entryUrl.pathname === requestUrl.pathname) {
+					this.entries.delete(key);
+					deleted = true;
+				}
+			}
+			return deleted;
+		}
+
+		return false;
 	}
 
 	async keys() {
@@ -405,8 +420,11 @@ describe("public service worker", () => {
 	it("removes both saved pages and the matching index entry", async () => {
 		const { cacheStorage, listeners } = createWorker();
 		const recipes = await cacheStorage.open("cb-recipes-v1");
+		const pages = await cacheStorage.open("cb-pages-v1");
 		await recipes.put("/brew/recipe-1", new Response("recipe"));
 		await recipes.put("/brew/recipe-1/guide", new Response("guide"));
+		await pages.put("/brew/recipe-1?view=full", new Response("public recipe"));
+		await pages.put("/brew/recipe-1/guide?view=full", new Response("public guide"));
 		await recipes.put(
 			"/offline-index.json",
 			new Response(
@@ -422,6 +440,8 @@ describe("public service worker", () => {
 		});
 		expect(await recipes.match("/brew/recipe-1")).toBeUndefined();
 		expect(await recipes.match("/brew/recipe-1/guide")).toBeUndefined();
+		expect(await pages.match("/brew/recipe-1?view=full")).toBeUndefined();
+		expect(await pages.match("/brew/recipe-1/guide?view=full")).toBeUndefined();
 		await expect(recipes.match("/offline-index.json").then((response) => response?.json())).resolves.toEqual([
 			{ id: "recipe-2", name: "Other Coffee", savedAt: "2026-12-20T00:00:00.000Z" },
 		]);
