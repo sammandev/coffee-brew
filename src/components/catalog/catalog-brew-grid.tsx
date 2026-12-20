@@ -244,7 +244,7 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 										{m("catalog.by")} {brew.brewer_name} · {formatDate(brew.created_at, locale)}
 									</p>
 
-									<div className="mt-auto flex items-center gap-2 sm:mt-0 sm:border-t sm:pt-3">
+									<div className="mt-auto flex flex-wrap items-center gap-2 sm:mt-0 sm:border-t sm:pt-3">
 										<Link
 											href={`/brew/${brew.id}/guide`}
 											className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-(--espresso) px-4 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
