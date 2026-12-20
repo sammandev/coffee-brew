@@ -1,12 +1,13 @@
 "use client";
 
-import { GitCompare, Heart, MessageSquare, Star } from "lucide-react";
+import { GitCompare, Heart, MessageSquare, Play, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MethodRecommendationChips } from "@/components/brew/method-recommendation-chips";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getMessage } from "@/lib/i18n/messages";
 import { cn, formatDate } from "@/lib/utils";
@@ -155,7 +156,7 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 		<div className="space-y-4">
 			{feedback ? <p className="text-sm text-(--danger)">{feedback}</p> : null}
 
-			<div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+			<ul className="grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
 				{visibleBrews.map((brew, index) => {
 					const isWishlisted = wishlistIds.has(brew.id);
 					const inCompare = compareIds.includes(brew.id);
@@ -164,113 +165,121 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 						: `/login?next=${toNextParam(`/forum?discussBrewId=${brew.id}`)}`;
 
 					return (
-						<Card
-							key={brew.id}
-							className="group flex h-full flex-col overflow-hidden p-0 transition-shadow hover:shadow-[0_20px_60px_-20px_var(--overlay)]"
-						>
-							{/* Image section with overlays */}
-							<div className="relative overflow-hidden">
-								<Link href={`/brew/${brew.id}`} className="block" tabIndex={-1}>
-									<div className="relative aspect-16/10 w-full overflow-hidden">
-										<Image
-											src={resolveBrewImageUrl(brew.image_url)}
-											alt={brew.image_alt || brew.name}
-											fill
-											sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-											loading={index < 3 ? "eager" : "lazy"}
-											fetchPriority={index < 3 ? "high" : "auto"}
-											className="object-cover transition-transform duration-300 group-hover:scale-105"
-										/>
-									</div>
-								</Link>
-								<span className="absolute top-3 left-3 z-10 rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm">
-									{brew.brew_method}
-								</span>
-								{isAuthenticated ? (
-									<button
-										type="button"
-										onClick={() => void toggleWishlist(brew.id)}
-										disabled={wishlistBusyId === brew.id}
-										className="absolute top-3 right-3 z-10 rounded-full bg-(--surface-elevated)/80 p-2 shadow-sm backdrop-blur-sm transition hover:bg-(--surface-elevated) disabled:opacity-50"
-										aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-									>
-										<Heart size={15} className={cn(isWishlisted ? "fill-(--danger) text-(--danger)" : "text-(--muted)")} />
-									</button>
-								) : null}
-							</div>
-
-							{/* Content */}
-							<div className="flex flex-1 flex-col gap-2.5 p-5">
-								<Link href={`/brew/${brew.id}`} className="hover:underline">
-									<CardTitle className="line-clamp-2 text-lg">{brew.name}</CardTitle>
-								</Link>
-
-								<div className="space-y-0.5 text-sm text-(--muted)">
-									<p className="line-clamp-1">{brew.coffee_beans}</p>
-									<p className="line-clamp-1">
-										{brew.brand_roastery}
-										{brew.bean_process ? ` · ${brew.bean_process}` : ""}
-									</p>
-								</div>
-
-								<div className="flex flex-wrap items-center gap-2">
-									<StarRating rating={brew.rating_avg} count={brew.review_total} locale={locale} />
-									<span
-										className="inline-flex items-center gap-1 text-xs text-(--muted)"
-										title={`${brew.wishlist_count} ${m("catalog.favorites")}`}
-									>
-										<Heart size={12} className={brew.wishlist_count > 0 ? "fill-(--danger) text-(--danger)" : "text-(--sand)"} />
-										{brew.wishlist_count}
-									</span>
-								</div>
-
-								<MethodRecommendationChips locale={locale} methods={brew.recommended_methods ?? []} />
-
-								{Array.isArray(brew.tags) && brew.tags.length > 0 ? (
-									<div className="flex flex-wrap gap-1.5">
-										{brew.tags.slice(0, 4).map((tag) => (
-											<Link
-												key={`${brew.id}-${tag}`}
-												href={`/catalog?tag=${toNextParam(tag)}`}
-												className="rounded-full bg-(--sand)/15 px-2 py-0.5 text-[11px] font-medium text-(--muted) transition hover:bg-(--sand)/30"
-											>
-												#{tag}
-											</Link>
-										))}
-									</div>
-								) : null}
-
-								<p className="mt-auto pt-1 text-xs text-(--muted)">
-									{m("catalog.by")} {brew.brewer_name} · {formatDate(brew.created_at, locale)}
-								</p>
-
-								{/* Actions */}
-								<div className="flex items-center gap-2 border-t pt-3">
-									<Link
-										href={discussHref}
-										className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold text-(--muted) transition hover:bg-(--sand)/15"
-									>
-										<MessageSquare size={13} />
-										{m("catalog.discuss")}
+						<li key={brew.id}>
+							<Card className="group grid h-full grid-cols-[7.5rem_1fr] overflow-hidden p-0 transition-shadow hover:shadow-(--shadow-raised) sm:flex sm:flex-col">
+								<div className="relative overflow-hidden">
+									<Link href={`/brew/${brew.id}`} className="block h-full" tabIndex={-1} aria-hidden="true">
+										<div className="relative h-full min-h-36 w-full overflow-hidden sm:aspect-16/10 sm:h-auto sm:min-h-0">
+											<Image
+												src={resolveBrewImageUrl(brew.image_url)}
+												alt=""
+												fill
+												sizes="(max-width: 640px) 120px, (max-width: 1280px) 50vw, 33vw"
+												loading={index < 3 ? "eager" : "lazy"}
+												fetchPriority={index < 3 ? "high" : "auto"}
+												className="object-cover transition-transform duration-300 group-hover:scale-105"
+											/>
+										</div>
 									</Link>
-									<button
-										type="button"
-										onClick={() => toggleCompare(brew.id)}
-										className={cn(
-											"inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
-											inCompare ? "border-(--accent) bg-(--accent)/10 text-(--accent)" : "text-(--muted) hover:bg-(--sand)/15",
-										)}
-										aria-label={inCompare ? "Remove from compare" : "Add to compare"}
-									>
-										<GitCompare size={13} />
-										{inCompare ? m("catalog.selected") : m("catalog.compare")}
-									</button>
+									<span className="absolute top-3 left-3 z-10 hidden max-w-[70%] truncate rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm sm:block">
+										{formatMethodLabel(brew.brew_method)}
+									</span>
+									{isAuthenticated ? (
+										<button
+											type="button"
+											onClick={() => void toggleWishlist(brew.id)}
+											disabled={wishlistBusyId === brew.id}
+											className="absolute top-2 right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-(--surface-elevated)/85 shadow-sm backdrop-blur-sm transition hover:bg-(--surface-elevated) disabled:opacity-50"
+											aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+											aria-pressed={isWishlisted}
+										>
+											<Heart size={16} className={cn(isWishlisted ? "fill-(--danger) text-(--danger)" : "text-(--muted)")} />
+										</button>
+									) : null}
 								</div>
-							</div>
-						</Card>
+
+								<div className="flex min-w-0 flex-1 flex-col gap-2 p-3.5 sm:gap-2.5 sm:p-5">
+									<div>
+										<p className="mb-0.5 truncate text-xs font-semibold uppercase tracking-wide text-(--moss) sm:hidden">
+											{formatMethodLabel(brew.brew_method)}
+										</p>
+										<Link href={`/brew/${brew.id}`} className="hover:underline">
+											<CardTitle className="line-clamp-2 text-base leading-snug sm:text-lg">{brew.name}</CardTitle>
+										</Link>
+										<p className="mt-1 line-clamp-1 text-sm text-(--muted)">
+											{[brew.coffee_beans, brew.brand_roastery, brew.bean_process].filter(Boolean).join(" · ")}
+										</p>
+									</div>
+
+									<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+										<StarRating rating={brew.rating_avg} count={brew.review_total} locale={locale} />
+										<span
+											className="inline-flex items-center gap-1 text-xs text-(--muted)"
+											title={`${brew.wishlist_count} ${m("catalog.favorites")}`}
+										>
+											<Heart size={12} className={brew.wishlist_count > 0 ? "fill-(--danger) text-(--danger)" : "text-(--sand)"} />
+											{brew.wishlist_count}
+										</span>
+									</div>
+
+									<div className="hidden sm:block">
+										<MethodRecommendationChips locale={locale} methods={brew.recommended_methods ?? []} />
+									</div>
+
+									{Array.isArray(brew.tags) && brew.tags.length > 0 ? (
+										<div className="hidden flex-wrap gap-1.5 sm:flex">
+											{brew.tags.slice(0, 4).map((tag) => (
+												<Link
+													key={`${brew.id}-${tag}`}
+													href={`/catalog?tag=${toNextParam(tag)}`}
+													className="rounded-full bg-(--sand)/25 px-2.5 py-1 text-xs font-medium text-(--muted) transition hover:bg-(--sand)/45"
+												>
+													#{tag}
+												</Link>
+											))}
+										</div>
+									) : null}
+
+									<p className="mt-auto hidden pt-1 text-xs text-(--muted) sm:block">
+										{m("catalog.by")} {brew.brewer_name} · {formatDate(brew.created_at, locale)}
+									</p>
+
+									<div className="mt-auto flex flex-wrap items-center gap-2 sm:mt-0 sm:border-t sm:pt-3">
+										<Link
+											href={`/brew/${brew.id}/guide`}
+											className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-(--espresso) px-4 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
+										>
+											<Play size={13} className="fill-current" aria-hidden="true" />
+											{locale === "id" ? "Seduh" : "Brew"}
+										</Link>
+										<Link
+											href={discussHref}
+											className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-(--muted) transition hover:bg-(--sand)/25"
+											aria-label={`${m("catalog.discuss")}: ${brew.name}`}
+											title={m("catalog.discuss")}
+										>
+											<MessageSquare size={15} />
+										</Link>
+										<button
+											type="button"
+											onClick={() => toggleCompare(brew.id)}
+											className={cn(
+												"inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition",
+												inCompare ? "border-(--accent) bg-(--accent)/15 text-(--accent)" : "text-(--muted) hover:bg-(--sand)/25",
+											)}
+											aria-label={`${inCompare ? "Remove from compare" : "Add to compare"}: ${brew.name}`}
+											aria-pressed={inCompare}
+											title={inCompare ? m("catalog.selected") : m("catalog.compare")}
+										>
+											<GitCompare size={15} />
+										</button>
+									</div>
+								</div>
+							</Card>
+						</li>
 					);
 				})}
-			</div>
+			</ul>
 
 			{brews.length > INITIAL_VISIBLE_CARDS ? (
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-(--surface-elevated) p-4">
@@ -293,7 +302,7 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 
 			{/* Compare Tray */}
 			{compareIds.length > 0 ? (
-				<div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto max-w-4xl rounded-2xl border bg-(--surface-elevated)/95 p-4 shadow-xl backdrop-blur md:inset-x-6">
+				<div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 lg:bottom-3 mx-auto max-w-4xl rounded-2xl border bg-(--surface-elevated)/95 p-4 shadow-xl backdrop-blur md:inset-x-6">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div className="flex items-center gap-2">
 							<span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-(--accent)/15 text-xs font-bold text-(--accent)">

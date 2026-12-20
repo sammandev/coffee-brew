@@ -140,7 +140,7 @@ export function ForumSearchControls({
 				<Button
 					type="submit"
 					variant="secondary"
-					size="sm"
+					size="md"
 					className="shrink-0 rounded-xl px-2 sm:px-4"
 					aria-label={labels.searchButton}
 				>
@@ -150,7 +150,7 @@ export function ForumSearchControls({
 				<Button
 					type="button"
 					variant="outline"
-					size="sm"
+					size="md"
 					onClick={() => setAdvancedOpen(true)}
 					className="inline-flex shrink-0 gap-0 rounded-xl px-2 sm:gap-2 sm:px-4"
 					aria-label={labels.advancedButton}
@@ -161,7 +161,7 @@ export function ForumSearchControls({
 			</form>
 
 			{popularTags.length > 0 ? (
-				<div className="flex flex-wrap items-center gap-1.5">
+				<div className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
 					<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--muted)">
 						<Tag size={12} />
 						{labels.popularTags}:

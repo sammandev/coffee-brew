@@ -92,7 +92,7 @@ export function MessagesWorkspace({
 	const selectedConversationIdRef = useRef<string | null>(initialConversationId);
 	// viewRef mirrors `view` so Realtime callbacks can read the current view
 	// without capturing it as a closure dependency (which would cause the
-	// subscription to tear down and rebuild on every tab toggle — M-12).
+	// subscription to tear down and rebuild on every tab toggle, M-12).
 	const viewRef = useRef<InboxView>(initialView);
 
 	useEffect(() => {
@@ -273,7 +273,7 @@ export function MessagesWorkspace({
 					// Only reload if this is our own message in a conversation we don't
 					// have cached (e.g. we just created it). For messages from others in
 					// a conversation we don't know about yet, the dm_participants INSERT
-					// subscription is the authoritative trigger — reloading here would
+					// subscription is the authoritative trigger, reloading here would
 					// race with that subscription and cause a double-reload.
 					if (senderId === currentUserId) {
 						void loadConversations({ reset: true, silent: true });
@@ -424,7 +424,7 @@ export function MessagesWorkspace({
 		}
 		setQuery(currentQuery);
 		setSelectedConversationId(currentConversationId);
-		// Intentionally depends only on searchParams — this effect is the URL→state
+		// Intentionally depends only on searchParams, this effect is the URL→state
 		// direction. Including the state variables in deps would create a two-way loop
 		// (state→URL→state) via the companion URL-sync effect above.
 		// eslint-disable-next-line react-hooks/exhaustive-deps

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { UserIdentitySummary } from "@/components/user/user-identity-summary";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import type { ForumReactionType } from "@/lib/constants";
 import { FORUM_REACTION_TYPES, REACTION_EMOJI } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
@@ -187,7 +188,8 @@ export function PublicProfileTabs({
 									{showStatuses ? <Badge>{brew.status}</Badge> : null}
 								</div>
 								<p className="text-sm text-(--muted)">
-									{brew.brew_method} · {locale === "id" ? "Dibuat" : "Created"} {formatDate(brew.created_at, locale)}
+									{formatMethodLabel(brew.brew_method)} · {locale === "id" ? "Dibuat" : "Created"}{" "}
+									{formatDate(brew.created_at, locale)}
 								</p>
 								<p className="text-sm text-(--muted)">
 									{locale === "id" ? "Rating" : "Rating"}: {brew.rating_avg.toFixed(2)} ({brew.review_count}{" "}

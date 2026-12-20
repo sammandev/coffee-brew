@@ -87,7 +87,7 @@ export function MobileNavMenu({
 				aria-label={menuLabel}
 				aria-expanded={open}
 				aria-haspopup="menu"
-				className="rounded-lg border px-3 py-1.5 text-sm font-semibold text-foreground"
+				className="inline-flex h-11 w-11 items-center justify-center rounded-full border bg-(--surface) text-foreground"
 			>
 				<Menu size={18} />
 			</button>
@@ -95,7 +95,7 @@ export function MobileNavMenu({
 			{open ? (
 				<div
 					role="menu"
-					className="absolute right-0 top-11 z-50 w-[calc(100vw-2rem)] max-w-72 rounded-xl border bg-(--surface-elevated) p-4"
+					className="absolute right-0 top-13 z-50 max-h-[calc(100dvh-10rem)] w-[calc(100vw-2rem)] max-w-80 overflow-y-auto rounded-3xl border bg-(--surface-elevated) p-4 shadow-(--shadow-raised)"
 				>
 					<div className="mb-3">
 						<PreferenceControls />
@@ -118,7 +118,7 @@ export function MobileNavMenu({
 								<Link
 									href="/login"
 									onClick={() => setOpen(false)}
-									className="rounded-lg border px-3 py-2 text-center text-sm font-semibold"
+									className="rounded-full border px-3 py-2.5 text-center text-sm font-semibold"
 								>
 									{loginLabel}
 								</Link>
@@ -126,7 +126,7 @@ export function MobileNavMenu({
 									<Link
 										href="/signup"
 										onClick={() => setOpen(false)}
-										className="rounded-lg bg-(--espresso) px-3 py-2 text-center text-sm font-semibold text-(--surface-elevated)"
+										className="rounded-full bg-(--espresso) px-3 py-2.5 text-center text-sm font-semibold text-(--surface-elevated)"
 									>
 										{signupLabel}
 									</Link>

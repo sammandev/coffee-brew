@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/components/auth-guard";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { getServerI18n } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
@@ -86,7 +87,7 @@ export default async function DashboardBrewsPage() {
 								</div>
 								<span className="shrink-0 rounded-full border px-2 py-0.5 text-xs text-(--muted)">{brew.status}</span>
 							</div>
-							<p className="text-sm text-(--muted)">{brew.brew_method}</p>
+							<p className="text-sm text-(--muted)">{formatMethodLabel(brew.brew_method)}</p>
 							<p className="text-xs text-(--muted)">
 								{locale === "id" ? "Pemilik" : "Owner"}: {resolveOwnerLabel(owner)}
 							</p>
@@ -130,7 +131,7 @@ export default async function DashboardBrewsPage() {
 										<p className="font-semibold text-(--espresso)">{brew.name}</p>
 										<p className="text-xs text-(--muted)">{brew.brewer_name}</p>
 									</td>
-									<td className="px-4 py-3">{brew.brew_method}</td>
+									<td className="px-4 py-3">{formatMethodLabel(brew.brew_method)}</td>
 									<td className="px-4 py-3">{resolveOwnerLabel(owner)}</td>
 									<td className="px-4 py-3">{brew.status}</td>
 									<td className="px-4 py-3">{formatDate(brew.updated_at, locale)}</td>

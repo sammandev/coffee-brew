@@ -43,7 +43,7 @@ export async function GET(request: Request) {
 	let rows = primary.data ?? [];
 
 	if (primary.error && isMissingColumnError(primary.error, [...BREW_OPTIONAL_COLUMNS])) {
-		console.warn("[catalog] optional brew columns missing; retrying with compatibility query");
+		console.warn("[catalog] optional brew columns missing, retrying with compatibility query");
 		const fallback = await supabase
 			.from("brews")
 			.select("id, name, brew_method, coffee_beans, brand_roastery, brewer_name, created_at, temperature, water_ppm")

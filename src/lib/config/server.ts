@@ -4,7 +4,7 @@ import { z } from "zod";
 import { clientEnv } from "@/lib/config/client";
 
 const serverEnvSchema = z.object({
-	// No default — must be explicitly set. The service-role key bypasses all RLS;
+	// No default, must be explicitly set. The service-role key bypasses all RLS;
 	// a missing value must fail at startup, not silently at runtime.
 	SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
 	RESEND_API_KEY: z.string().min(1).optional(),

@@ -93,7 +93,7 @@ const getPublishedBrewsCached = unstable_cache(
 			.limit(limit);
 
 		if (error && isMissingColumnError(error, [...BREW_OPTIONAL_COLUMNS])) {
-			console.warn("[queries:getPublishedBrews] optional brew columns missing; retrying with compatibility query");
+			console.warn("[queries:getPublishedBrews] optional brew columns missing, retrying with compatibility query");
 			const fallback = await supabase
 				.from("brews")
 				.select("id, name, brew_method, brand_roastery, coffee_beans, brewer_name, created_at")
@@ -160,7 +160,7 @@ const getHomeShowcaseCached = unstable_cache(
 			"id, name, brew_method, bean_process, brand_roastery, coffee_beans, brewer_name, image_url, image_alt, recommended_methods, tags, created_at";
 		const BREW_SELECT_COMPAT = "id, name, brew_method, brand_roastery, coffee_beans, brewer_name, created_at";
 
-		// Fetch newest brews for the featured section — no rating needed, small limit.
+		// Fetch newest brews for the featured section, no rating needed, small limit.
 		const { data: newestRows, error: newestError } = await supabase
 			.from("brews")
 			.select(BREW_SELECT)
@@ -170,7 +170,7 @@ const getHomeShowcaseCached = unstable_cache(
 		let featuredRows = newestRows ?? [];
 
 		if (newestError && isMissingColumnError(newestError, [...BREW_OPTIONAL_COLUMNS])) {
-			console.warn("[queries:getHomeShowcase] optional brew columns missing; retrying with compatibility query");
+			console.warn("[queries:getHomeShowcase] optional brew columns missing, retrying with compatibility query");
 			const fallback = await supabase
 				.from("brews")
 				.select(BREW_SELECT_COMPAT)

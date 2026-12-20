@@ -123,8 +123,8 @@ export function BlogSearchControls({
 				<Button
 					type="submit"
 					variant="secondary"
-					size="sm"
-					className="shrink-0 px-2 sm:px-4"
+					size="md"
+					className="w-11 shrink-0 px-0 sm:w-auto sm:px-5"
 					aria-label={labels.searchButton}
 				>
 					<Search size={14} />
@@ -133,9 +133,9 @@ export function BlogSearchControls({
 				<Button
 					type="button"
 					variant="outline"
-					size="sm"
+					size="md"
 					onClick={() => setAdvancedOpen(true)}
-					className="inline-flex shrink-0 gap-0 px-2 sm:gap-2 sm:px-4"
+					className="inline-flex w-11 shrink-0 gap-0 px-0 sm:w-auto sm:gap-2 sm:px-5"
 					aria-label={labels.advancedButton}
 				>
 					<SlidersHorizontal size={14} />
@@ -143,8 +143,8 @@ export function BlogSearchControls({
 				</Button>
 			</form>
 
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="inline-flex items-center gap-2 text-xs font-semibold text-(--muted)">
+			<div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+				<span className="inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-(--muted)">
 					<Tag size={13} />
 					{labels.popularTags}
 				</span>
@@ -162,7 +162,7 @@ export function BlogSearchControls({
 								sort,
 							});
 						}}
-						className="rounded-full border px-2.5 py-1 text-xs font-semibold text-(--muted) transition hover:bg-(--sand)/20"
+						className="h-9 shrink-0 rounded-full border bg-(--surface) px-3 text-sm font-medium text-(--muted) transition hover:bg-(--sand)/25"
 					>
 						#{popularTag}
 					</button>

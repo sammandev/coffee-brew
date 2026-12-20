@@ -3,6 +3,7 @@ import {
 	buildTimeline,
 	clampScaleFactor,
 	formatClock,
+	formatMethodLabel,
 	formatRatio,
 	generateFallbackSteps,
 	resolveMethodFamily,
@@ -151,7 +152,7 @@ describe("formatClock", () => {
 	it("formats seconds as m:ss and never goes negative", () => {
 		expect(formatClock(0)).toBe("0:00");
 		expect(formatClock(65)).toBe("1:05");
-		expect(formatClock(3725)).toBe("62:05");
+		expect(formatClock(3725)).toBe("1:02:05");
 		expect(formatClock(-3)).toBe("0:00");
 	});
 
@@ -178,5 +179,18 @@ describe("clampScaleFactor", () => {
 	it("stops where the scaled batch could no longer be logged", () => {
 		expect(clampScaleFactor(20, 2000, 20000) * 2000).toBeLessThanOrEqual(9999);
 		expect(clampScaleFactor(20, 100, 20000) * 20000).toBeLessThanOrEqual(99999);
+	});
+});
+
+describe("display formatting", () => {
+	it("shows long brews with hours", () => {
+		expect(formatClock(39600)).toBe("11:00:00");
+		expect(formatClock(3599)).toBe("59:59");
+	});
+
+	it("turns method slugs into labels and leaves typed labels alone", () => {
+		expect(formatMethodLabel("cold_brew")).toBe("Cold Brew");
+		expect(formatMethodLabel("V60")).toBe("V60");
+		expect(formatMethodLabel("AeroPress")).toBe("AeroPress");
 	});
 });

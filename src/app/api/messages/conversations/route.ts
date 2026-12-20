@@ -177,7 +177,7 @@ export async function GET(request: Request) {
 	// Batch unread counts in one query instead of one COUNT per conversation.
 	// We fetch unread message IDs (minimal payload) for all conversations at once,
 	// then tally per-conversation in JS. last_read_at varies per row so we use the
-	// earliest last_read_at as a conservative lower bound for the WHERE clause —
+	// earliest last_read_at as a conservative lower bound for the WHERE clause,
 	// messages older than every last_read_at are definitively read everywhere.
 	const unreadCountByConversationId = new Map<string, number>();
 	const earliestLastReadAt =
@@ -320,7 +320,7 @@ export async function POST(request: Request) {
 
 	if (existingConversation) {
 		// Only un-archive the initiator's own row. Never touch the recipient's
-		// participant row — they may have intentionally archived this conversation.
+		// participant row, they may have intentionally archived this conversation.
 		await supabaseAdmin.from("dm_participants").upsert(
 			[
 				{

@@ -15,9 +15,9 @@ export async function SiteFooter() {
 	};
 
 	return (
-		<footer className="border-t bg-[linear-gradient(180deg,color-mix(in_oklab,var(--surface)_88%,var(--crema)_12%),var(--surface))]">
-			<div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 lg:grid-cols-4 lg:px-8">
-				<div className="space-y-2">
+		<footer className="mt-8 border-t bg-(--surface) pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+			<div className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
+				<div className="col-span-2 max-w-sm space-y-2 sm:col-span-3 lg:col-span-1">
 					<div className="flex items-center gap-2">
 						<Image src="/coffee-brew-mark.svg" alt={settings.app_name} width={26} height={26} />
 						<p className="font-heading text-2xl text-(--espresso)">{settings.app_name}</p>
@@ -30,10 +30,10 @@ export async function SiteFooter() {
 
 				<div>
 					<h3 className="mb-2 font-semibold text-(--espresso)">{t("footer.sitemap")}</h3>
-					<ul className="space-y-1 text-(--muted)">
+					<ul className="space-y-2 text-(--muted)">
 						{grouped.sitemap.map((link) => (
 							<li key={`${link.group}-${link.href}`}>
-								<Link href={link.href} className="hover:text-(--accent)">
+								<Link href={link.href} className="inline-block py-0.5 hover:text-(--espresso) hover:underline">
 									{locale === "id" ? link.label_id : link.label_en}
 								</Link>
 							</li>
@@ -43,10 +43,10 @@ export async function SiteFooter() {
 
 				<div>
 					<h3 className="mb-2 font-semibold text-(--espresso)">{t("footer.community")}</h3>
-					<ul className="space-y-1 text-(--muted)">
+					<ul className="space-y-2 text-(--muted)">
 						{grouped.community.map((link) => (
 							<li key={`${link.group}-${link.href}`}>
-								<Link href={link.href} className="hover:text-(--accent)">
+								<Link href={link.href} className="inline-block py-0.5 hover:text-(--espresso) hover:underline">
 									{locale === "id" ? link.label_id : link.label_en}
 								</Link>
 							</li>
@@ -56,10 +56,10 @@ export async function SiteFooter() {
 
 				<div>
 					<h3 className="mb-2 font-semibold text-(--espresso)">{t("footer.support")}</h3>
-					<ul className="space-y-1 text-(--muted)">
+					<ul className="space-y-2 text-(--muted)">
 						{grouped.support.map((link) => (
 							<li key={`${link.group}-${link.href}`}>
-								<Link href={link.href} className="hover:text-(--accent)">
+								<Link href={link.href} className="inline-block py-0.5 hover:text-(--espresso) hover:underline">
 									{locale === "id" ? link.label_id : link.label_en}
 								</Link>
 							</li>

@@ -114,11 +114,11 @@ const en = {
 	"landing.trustedBy": "Trusted by coffee enthusiasts worldwide",
 	"landing.joinCommunity": "Join the Community",
 	"landing.joinDesc": "Create an account to share your own brew recipes, rate others, and join the forum.",
-	"landing.getStarted": "Get Started — It's Free",
+	"landing.getStarted": "Get Started, It's Free",
 	"landing.whyTitle": "Why Coffee Brew Lab?",
 	"landing.whyPrecision": "Precision Tracking",
 	"landing.whyPrecisionDesc":
-		"Log every variable — water temp, grind size, brew time — and refine your process cup by cup.",
+		"Log every variable, from water temp and grind size to brew time, and refine your process cup by cup.",
 	"landing.whyCommunity": "Community Driven",
 	"landing.whyCommunityDesc": "Share recipes, get honest reviews, and discover new methods from passionate brewers.",
 	"landing.whyOpen": "Open Catalog",
@@ -499,11 +499,11 @@ const id: LocaleMessages = {
 	"landing.trustedBy": "Dipercaya oleh pecinta kopi di seluruh dunia",
 	"landing.joinCommunity": "Bergabung dengan Komunitas",
 	"landing.joinDesc": "Buat akun untuk berbagi resep seduh, beri rating, dan bergabung di forum.",
-	"landing.getStarted": "Mulai Sekarang — Gratis",
+	"landing.getStarted": "Mulai Sekarang, Gratis",
 	"landing.whyTitle": "Mengapa Coffee Brew Lab?",
 	"landing.whyPrecision": "Pelacakan Presisi",
 	"landing.whyPrecisionDesc":
-		"Catat setiap variabel — suhu air, ukuran gilingan, waktu seduh — dan sempurnakan proses Anda cangkir demi cangkir.",
+		"Catat setiap variabel, mulai dari suhu air dan ukuran gilingan hingga waktu seduh, dan sempurnakan proses Anda cangkir demi cangkir.",
 	"landing.whyCommunity": "Berbasis Komunitas",
 	"landing.whyCommunityDesc":
 		"Bagikan resep, dapatkan review jujur, dan temukan metode baru dari penyeduh yang bersemangat.",

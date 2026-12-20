@@ -143,7 +143,7 @@ export async function consumeDbRateLimit({
 	// `count < limit` (TOCTOU race), so after upserting we re-read to confirm the
 	// stored count still falls within the limit. If another request raced past the
 	// limit we deny this one as well. The upsert uses the value from our local
-	// evaluation — in case of a concurrent write the last writer wins, which means
+	// evaluation, in case of a concurrent write the last writer wins, which means
 	// at most one over-counted request can slip through per window boundary.
 	const { error: upsertError } = await supabase.from(RATE_LIMIT_TABLE).upsert(
 		{

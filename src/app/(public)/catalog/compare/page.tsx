@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { getSessionContext } from "@/lib/auth";
 import { parseCompareIds } from "@/lib/brew-collections";
+import { formatMethodLabel } from "@/lib/brew-guide";
 import { resolveBrewImageUrl } from "@/lib/brew-images";
 import { getDimensionLabels, getMessage } from "@/lib/i18n/messages";
 import { getServerI18n } from "@/lib/i18n/server";
@@ -193,7 +194,7 @@ export default async function CatalogComparePage({ searchParams }: ComparePagePr
 									className="object-cover transition-transform duration-300 group-hover:scale-105"
 								/>
 								<span className="absolute bottom-3 left-3 z-10 rounded-full bg-(--surface-elevated)/90 px-2.5 py-1 text-xs font-semibold text-(--espresso) shadow-sm backdrop-blur-sm">
-									{brew.brew_method}
+									{formatMethodLabel(brew.brew_method)}
 								</span>
 							</div>
 							<div className="space-y-2 p-5">
@@ -313,7 +314,7 @@ export default async function CatalogComparePage({ searchParams }: ComparePagePr
 						<CompareRow label={m("brew.brewMethod")} even>
 							{orderedBrews.map((brew) => (
 								<div key={`method-${brew.id}`} className="p-3 text-center text-sm text-(--espresso)">
-									{brew.brew_method}
+									{formatMethodLabel(brew.brew_method)}
 								</div>
 							))}
 						</CompareRow>
