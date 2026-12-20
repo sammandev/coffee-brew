@@ -149,4 +149,15 @@ describe("formatClock", () => {
 		expect(formatClock(3725)).toBe("62:05");
 		expect(formatClock(-3)).toBe("0:00");
 	});
+
+	it("shows the moka pot water on the step that fills the base", () => {
+		const steps = generateFallbackSteps({
+			brewMethod: "Moka Pot",
+			brewTimeSeconds: 300,
+			waterGrams: 150,
+			coffeeDoseGrams: 15,
+		});
+		expect(steps[0].waterGrams).toBe(150);
+		expect(steps.slice(1).every((step) => step.waterGrams === null)).toBe(true);
+	});
 });

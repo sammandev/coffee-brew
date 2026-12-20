@@ -204,7 +204,7 @@ const TEMPLATES: Record<MethodFamily, StepTemplate[]> = {
 		{
 			kind: "prep",
 			time: 0,
-			water: 0,
+			water: 1,
 			en: [
 				"Fill and assemble",
 				"Fill the base with hot water to the valve, add coffee to the basket without tamping and screw the pot together.",
@@ -217,7 +217,7 @@ const TEMPLATES: Record<MethodFamily, StepTemplate[]> = {
 		{
 			kind: "wait",
 			time: 0.85,
-			water: 1,
+			water: 0,
 			en: ["Heat", "Put it on medium-low heat with the lid open and wait for coffee to flow."],
 			id: ["Panaskan", "Letakkan di api kecil-sedang dengan tutup terbuka dan tunggu kopi mengalir."],
 		},
