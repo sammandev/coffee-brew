@@ -245,13 +245,13 @@ export function CatalogBrewGrid({ brews, isAuthenticated, locale }: CatalogBrewG
 									</p>
 
 									<div className="mt-auto flex flex-wrap items-center gap-2 sm:mt-0 sm:border-t sm:pt-3">
-										<Link
+										<a
 											href={`/brew/${brew.id}/guide`}
 											className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-(--espresso) px-4 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
 										>
 											<Play size={13} className="fill-current" aria-hidden="true" />
 											{locale === "id" ? "Seduh" : "Brew"}
-										</Link>
+										</a>
 										<Link
 											href={discussHref}
 											className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-(--muted) transition hover:bg-(--sand)/25"

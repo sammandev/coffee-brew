@@ -300,7 +300,9 @@ export function generateFallbackSteps(input: FallbackStepInput, locale: GuideLoc
 		usable.map((template) => template.time),
 		1,
 	);
-	const waterTotal = input.waterGrams && input.waterGrams > 0 ? Math.round(input.waterGrams) : null;
+	// Preserve a fractional base amount until scaling; the stored numeric has two decimal places.
+	const waterUnit = Number.isInteger(input.waterGrams) ? 1 : 100;
+	const waterTotal = input.waterGrams && input.waterGrams > 0 ? Math.round(input.waterGrams * waterUnit) : null;
 	const water = waterTotal
 		? splitByShare(
 				waterTotal,
@@ -316,7 +318,7 @@ export function generateFallbackSteps(input: FallbackStepInput, locale: GuideLoc
 			title,
 			instruction,
 			durationSeconds: durations[index],
-			waterGrams: water && water[index] > 0 ? water[index] : null,
+			waterGrams: water && water[index] > 0 ? water[index] / waterUnit : null,
 		};
 	});
 }
@@ -350,10 +352,27 @@ export interface ScalableRecipe {
 }
 
 export function scaleRecipe(recipe: ScalableRecipe, factor: number): ScalableRecipe {
+	// For complete water schedules round cumulative targets, then derive each pour.
+	// Independent rounding can otherwise disagree with the batch total. A partial
+	// authored schedule is intentionally not filled with invented water.
+	const writtenWater = recipe.steps.reduce((sum, step) => sum + (step.waterGrams ?? 0), 0);
+	const complete = recipe.waterGrams !== null && Math.abs(writtenWater - recipe.waterGrams) < 1e-6;
+	let cumulative = 0;
+	let previous = 0;
+	const steps = recipe.steps.map((step) => {
+		if (step.waterGrams === null) return { ...step };
+		if (!complete) return { ...step, waterGrams: scaleGrams(step.waterGrams, factor) };
+
+		cumulative += step.waterGrams;
+		const target = scaleGrams(Math.round(cumulative * 100) / 100, factor) ?? 0;
+		const waterGrams = Math.round((target - previous) * 10) / 10;
+		previous = target;
+		return { ...step, waterGrams };
+	});
 	return {
 		coffeeDoseGrams: scaleGrams(recipe.coffeeDoseGrams, factor),
 		waterGrams: scaleGrams(recipe.waterGrams, factor),
-		steps: recipe.steps.map((step) => ({ ...step, waterGrams: scaleGrams(step.waterGrams, factor) })),
+		steps,
 	};
 }
 

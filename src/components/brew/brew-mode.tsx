@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { type BrewStep, buildTimeline, formatClock, formatGrams } from "@/lib/brew-guide";
@@ -113,7 +112,6 @@ export function BrewMode({
 	lastBrewTip,
 }: BrewModeProps) {
 	const copy = getBrewGuideCopy(locale);
-	const router = useRouter();
 	const timeline = useMemo(() => buildTimeline(steps), [steps]);
 	const [state, dispatch] = useReducer(
 		(current: BrewRunState, action: BrewRunAction) => brewRunReducer(current, action, steps),
@@ -181,7 +179,7 @@ export function BrewMode({
 
 	function exit() {
 		if (inProgress && !window.confirm(copy.exitConfirm)) return;
-		router.push(`/brew/${brewId}`);
+		window.location.assign(`/brew/${brewId}`);
 	}
 
 	function changeRating(value: number) {
@@ -384,12 +382,12 @@ export function BrewMode({
 						>
 							{copy.brewAgain}
 						</button>
-						<Link
+						<a
 							href={`/brew/${brewId}`}
 							className="inline-flex h-12 items-center justify-center rounded-full border px-6 font-semibold text-(--espresso) hover:bg-(--sand)/20"
 						>
 							{copy.backToRecipe}
-						</Link>
+						</a>
 					</div>
 				</main>
 			</div>

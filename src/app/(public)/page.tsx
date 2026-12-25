@@ -226,12 +226,12 @@ export default async function LandingPage() {
 					</p>
 				</div>
 				{firstBrew ? (
-					<Link
+					<a
 						href={`/brew/${firstBrew.id}/guide`}
 						className="inline-flex h-11 items-center rounded-full bg-(--espresso) px-5 text-sm font-semibold text-(--surface-elevated) transition hover:opacity-90"
 					>
 						{locale === "id" ? "Coba dengan" : "Try it with"} {firstBrew.name}
-					</Link>
+					</a>
 				) : null}
 			</div>
 			<ol className="mt-6 grid gap-4 md:grid-cols-3">

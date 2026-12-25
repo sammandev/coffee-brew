@@ -11,7 +11,7 @@ export interface SavedRecipe {
 	savedAt: string;
 }
 
-const RECIPE_CACHE_NAME = "cb-recipes-v1";
+const RECIPE_CACHE_NAME = "cb-recipes-v2";
 const OFFLINE_INDEX_URL = "/offline-index.json";
 
 function isSavedRecipe(entry: unknown): entry is SavedRecipe {

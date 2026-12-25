@@ -194,12 +194,12 @@ export default async function BrewLogPage() {
 											</p>
 										</div>
 										{canBrew ? (
-											<Link
+											<a
 												href={`/brew/${group.brewId}/guide${factor === 1 ? "" : `?x=${factor}`}`}
 												className="inline-flex h-11 items-center rounded-full bg-(--espresso) px-5 text-sm font-semibold text-(--surface-elevated)"
 											>
 												{group.best ? text.repeatBest : text.brewAgain}
-											</Link>
+											</a>
 										) : null}
 									</div>
 

@@ -1,4 +1,5 @@
-const CACHE_VERSION = "v1";
+// v1 documents contain server-scaled steps and must never be used by the new guide.
+const CACHE_VERSION = "v2";
 const CACHE_STATIC = `cb-static-${CACHE_VERSION}`;
 const CACHE_PAGES = `cb-pages-${CACHE_VERSION}`;
 const CACHE_RECIPES = `cb-recipes-${CACHE_VERSION}`;
@@ -16,6 +17,8 @@ const PRECACHE_ASSETS = [
 	"/coffee-brew-mark.svg",
 ];
 const CORE_CACHE_PATHS = new Set([OFFLINE_URL, ...PRECACHE_ASSETS]);
+// A response started before sign-out/sign-in must not refill a cleared cache.
+let accountEpoch = 0;
 
 function isExcludedPath(pathname) {
 	if (pathname === "/api" || pathname.startsWith("/api/")) return true;
@@ -169,44 +172,65 @@ async function handleStaticRequest(request) {
 	return response;
 }
 
-async function findNavigationFallback(request) {
-	const recipeCache = await caches.open(CACHE_RECIPES);
-	const exactRecipe = await recipeCache.match(request, { ignoreVary: true });
-	if (exactRecipe) return exactRecipe;
+function canonicalSavedGuidePath(url) {
+	// Only the guide's scale is safe to vary: it is now computed from the real
+	// browser URL. Never serve an arbitrary query variant or another recipe.
+	if (!/^\/brew\/[\w-]+\/guide$/.test(url.pathname)) return null;
+	if (!url.searchParams.has("x") || [...url.searchParams.keys()].some((key) => key !== "x")) return null;
+	return url.pathname;
+}
 
-	const pageCache = await caches.open(CACHE_PAGES);
-	const exactPage = await pageCache.match(request, { ignoreVary: true });
-	if (exactPage) return exactPage;
+async function findNavigationFallback(request, epoch) {
+	const url = new URL(request.url);
+	if (epoch === accountEpoch) {
+		const recipeCache = await caches.open(CACHE_RECIPES);
+		const exactRecipe = await recipeCache.match(request, { ignoreVary: true });
+		if (exactRecipe && epoch === accountEpoch) return exactRecipe;
 
-	const recipeIgnoringSearch = await recipeCache.match(request, { ignoreSearch: true, ignoreVary: true });
-	if (recipeIgnoringSearch) return recipeIgnoringSearch;
+		const pageCache = await caches.open(CACHE_PAGES);
+		const exactPage = await pageCache.match(request, { ignoreVary: true });
+		if (exactPage && epoch === accountEpoch) return exactPage;
 
+		const canonicalPath = canonicalSavedGuidePath(url);
+		if (canonicalPath && epoch === accountEpoch) {
+			const savedGuide = await recipeCache.match(canonicalPath, { ignoreVary: true });
+			if (savedGuide && epoch === accountEpoch) return savedGuide;
+		}
+	}
 	const staticCache = await caches.open(CACHE_STATIC);
 	const offlinePage = await staticCache.match(OFFLINE_URL, { ignoreVary: true });
 	if (!offlinePage) return Response.error();
-	return new URL(request.url).pathname === OFFLINE_URL
+	return url.pathname === OFFLINE_URL
 		? offlinePage
 		: Response.redirect(new URL(OFFLINE_URL, self.location.origin).href, 302);
 }
 
+function isHtmlResponse(response, requestUrl) {
+	return (
+		response.ok &&
+		!response.redirected &&
+		(response.headers.get("content-type") ?? "").toLowerCase().includes("text/html") &&
+		(!response.url || new URL(response.url).href === new URL(requestUrl, self.location.origin).href)
+	);
+}
+
 async function handleNavigationRequest(request) {
+	const epoch = accountEpoch;
+	let response;
 	try {
-		const response = await fetch(request);
-		const responseUrl = response.url ? new URL(response.url) : new URL(request.url);
-		const contentType = response.headers.get("content-type") ?? "";
-		if (
-			response.ok &&
-			!response.redirected &&
-			contentType.includes("text/html") &&
-			!isExcludedPath(responseUrl.pathname)
-		) {
-			const cache = await caches.open(CACHE_PAGES);
-			await putAndTrim(cache, request, response.clone(), MAX_PAGE_ENTRIES);
-		}
-		return response;
+		response = await fetch(request);
 	} catch {
-		return findNavigationFallback(request);
+		return findNavigationFallback(request, epoch);
 	}
+	if (epoch === accountEpoch && isHtmlResponse(response, request.url)) {
+		try {
+			const cache = await caches.open(CACHE_PAGES);
+			if (epoch === accountEpoch) await putAndTrim(cache, request, response.clone(), MAX_PAGE_ENTRIES);
+		} catch {
+			// A cache/quota failure must not replace a successful network response.
+		}
+	}
+	return response;
 }
 
 async function readSavedRecipes(cache) {
@@ -228,6 +252,7 @@ function createIndexResponse(entries) {
 }
 
 async function saveRecipe({ id, name }) {
+	const epoch = accountEpoch;
 	const recipeId = String(id ?? "").trim();
 	if (!/^[\w-]+$/.test(recipeId)) return false;
 
@@ -241,7 +266,7 @@ async function saveRecipe({ id, name }) {
 			credentials: "include",
 			headers: { Accept: "text/html" },
 		});
-		if (!response.ok) return false;
+		if (epoch !== accountEpoch || !isHtmlResponse(response, path)) return false;
 
 		const html = await response.clone().text();
 		for (const url of findStaticAssetUrls(html)) {
@@ -257,7 +282,9 @@ async function saveRecipe({ id, name }) {
 		assetRecords.push({ url, response });
 	}
 
+	if (epoch !== accountEpoch) return false;
 	const recipeCache = await caches.open(CACHE_RECIPES);
+	if (epoch !== accountEpoch) return false;
 	for (const { path, response } of pageRecords) {
 		await recipeCache.put(path, response.clone());
 	}
@@ -268,6 +295,7 @@ async function saveRecipe({ id, name }) {
 	}
 
 	const recipes = await readSavedRecipes(recipeCache);
+	if (epoch !== accountEpoch) return false;
 	const nextIndex = recipes.filter((recipe) => recipe?.id !== recipeId);
 	nextIndex.push({
 		id: recipeId,
@@ -276,7 +304,7 @@ async function saveRecipe({ id, name }) {
 	});
 	await recipeCache.put(OFFLINE_INDEX_URL, createIndexResponse(nextIndex));
 
-	return true;
+	return epoch === accountEpoch;
 }
 
 async function removeRecipe(id) {
@@ -309,6 +337,7 @@ async function processMessage(data) {
 	}
 
 	if (data?.type === "clear-user-data") {
+		accountEpoch += 1;
 		await Promise.all([caches.delete(CACHE_PAGES), caches.delete(CACHE_RECIPES)]);
 		return { ok: true };
 	}

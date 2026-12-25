@@ -102,6 +102,37 @@ describe("scaling", () => {
 		expect(scaleGrams(null, 2)).toBeNull();
 	});
 
+	it("keeps rounded cumulative pours equal to the displayed batch total", () => {
+		const steps = generateFallbackSteps({
+			brewMethod: "V60",
+			brewTimeSeconds: 180,
+			waterGrams: 250,
+			coffeeDoseGrams: 15,
+		});
+		const scaled = scaleRecipe({ coffeeDoseGrams: 15, waterGrams: 250, steps }, 1.5);
+		expect(buildTimeline(scaled.steps).totalWaterGrams).toBe(375);
+		expect(scaled.steps.map((step) => step.waterGrams)).toEqual([null, 67.5, 157.5, 150, null]);
+	});
+
+	it("preserves fractional base water when generating steps before scaling", () => {
+		const steps = generateFallbackSteps({
+			brewMethod: "V60",
+			brewTimeSeconds: 180,
+			waterGrams: 250.5,
+			coffeeDoseGrams: 15,
+		});
+		const scaled = scaleRecipe({ coffeeDoseGrams: 15, waterGrams: 250.5, steps }, 0.5);
+		expect(scaled.waterGrams).toBe(125);
+		expect(buildTimeline(scaled.steps).totalWaterGrams).toBe(125);
+	});
+
+	it("does not invent missing water in an authored partial guide", () => {
+		const steps = [{ kind: "pour" as const, title: "Pour", instruction: "", durationSeconds: 60, waterGrams: 50 }];
+		const scaled = scaleRecipe({ coffeeDoseGrams: 15, waterGrams: 250, steps }, 2);
+		expect(scaled.waterGrams).toBe(500);
+		expect(scaled.steps[0].waterGrams).toBe(100);
+	});
+
 	it("scales dose, water and step water but not durations", () => {
 		const scaled = scaleRecipe(
 			{

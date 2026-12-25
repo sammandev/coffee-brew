@@ -101,9 +101,9 @@ export default async function MePage() {
 											? "Pratinjau"
 											: "Preview"}
 								</Link>
-								<Link href={`/brew/${brew.id}/guide`} className="underline">
+								<a href={`/brew/${brew.id}/guide`} className="underline">
 									{locale === "id" ? "Seduh" : "Brew"}
-								</Link>
+								</a>
 							</div>
 						</Card>
 					))}

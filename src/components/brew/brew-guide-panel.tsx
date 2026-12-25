@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import {
@@ -87,7 +86,7 @@ export function BrewGuidePanel({
 				</div>
 				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
 					{offlineAction}
-					<Link
+					<a
 						href={`/brew/${brewId}/guide${factor === 1 ? "" : `?x=${factor}`}`}
 						className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--espresso) px-6 text-base font-semibold text-(--surface-elevated) transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 sm:w-auto"
 					>
@@ -95,7 +94,7 @@ export function BrewGuidePanel({
 							<path d="M8 5v14l11-7z" />
 						</svg>
 						{copy.startBrewing}
-					</Link>
+					</a>
 				</div>
 			</div>
 

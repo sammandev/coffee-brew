@@ -50,7 +50,7 @@ class TestCache {
 
 	async delete(request: RequestInfo | URL, options: CacheQueryOptions = {}) {
 		const normalized = this.toRequest(request);
-		if (this.entries.delete(normalized.url)) return true;
+		if (!options.ignoreSearch) return this.entries.delete(normalized.url);
 
 		if (options.ignoreSearch) {
 			const requestUrl = new URL(normalized.url);
@@ -250,14 +250,17 @@ describe("public service worker", () => {
 			return new Response(url.pathname);
 		}) as typeof fetch;
 		const { self, cacheStorage, listeners } = createWorker(fetchStub);
-		await cacheStorage.open("cb-pages-v1");
-		await cacheStorage.open("cb-recipes-v1");
+		await cacheStorage.open("cb-pages-v2");
+		await cacheStorage.open("cb-recipes-v2");
 		await cacheStorage.open("cb-stale-v0");
+		await (await cacheStorage.open("cb-recipes-v1")).put("/brew/recipe-1/guide", new Response("legacy scaled document"));
+		await cacheStorage.open("cb-pages-v1");
+		await cacheStorage.open("cb-static-v1");
 		await cacheStorage.open("unrelated-cache");
 
 		await dispatchTask(listeners.get("install"));
 
-		const staticCache = await cacheStorage.open("cb-static-v1");
+		const staticCache = await cacheStorage.open("cb-static-v2");
 		expect(await staticCache.match("/offline")).toBeTruthy();
 		expect(await staticCache.match("/icons/icon-192.png")).toBeTruthy();
 		expect(await staticCache.match("/coffee-brew-logo.svg")).toBeTruthy();
@@ -267,13 +270,14 @@ describe("public service worker", () => {
 
 		await dispatchTask(listeners.get("activate"));
 
-		expect(await cacheStorage.keys()).toEqual(["cb-pages-v1", "cb-recipes-v1", "unrelated-cache", "cb-static-v1"]);
+		expect(await cacheStorage.keys()).toEqual(["cb-pages-v2", "cb-recipes-v2", "unrelated-cache", "cb-static-v2"]);
 		expect(self.clients.claim).toHaveBeenCalledOnce();
+		expect(await cacheStorage.keys()).not.toContain("cb-recipes-v1");
 	});
 
 	it("trims static assets while retaining the offline shell", async () => {
 		const { cacheStorage, listeners } = createWorker(async () => new Response("new asset"));
-		const cache = await cacheStorage.open("cb-static-v1");
+		const cache = await cacheStorage.open("cb-static-v2");
 		await cache.put("/offline", new Response("offline"));
 		for (let index = 0; index < 300; index += 1) {
 			await cache.put(`/_next/static/chunks/asset-${index}.js`, new Response("asset"));
@@ -301,7 +305,7 @@ describe("public service worker", () => {
 			expect(await response.text()).toBe(`page:/visited/${index}`);
 		}
 
-		const pages = await cacheStorage.open("cb-pages-v1");
+		const pages = await cacheStorage.open("cb-pages-v2");
 		expect((await pages.keys()).length).toBe(30);
 		expect(await pages.match("/visited/0")).toBeUndefined();
 		expect(await pages.match("/visited/30")).toBeTruthy();
@@ -311,9 +315,9 @@ describe("public service worker", () => {
 		const { cacheStorage, listeners } = createWorker(async () => {
 			throw new Error("offline");
 		});
-		const recipes = await cacheStorage.open("cb-recipes-v1");
-		const pages = await cacheStorage.open("cb-pages-v1");
-		const staticCache = await cacheStorage.open("cb-static-v1");
+		const recipes = await cacheStorage.open("cb-recipes-v2");
+		const pages = await cacheStorage.open("cb-pages-v2");
+		const staticCache = await cacheStorage.open("cb-static-v2");
 		const request = makeRequest("/brew/recipe-1", { mode: "navigate" });
 		const staticOffline = async () => {
 			await staticCache.put("/offline", new Response("offline"));
@@ -324,13 +328,13 @@ describe("public service worker", () => {
 		await recipes.put(request, new Response("recipe"));
 		let response = await dispatchFetch(listeners.get("fetch"), request);
 		expect(await response.text()).toBe("recipe");
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1"]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v2"]);
 
 		cacheStorage.matchCalls.length = 0;
 		await recipes.delete(request);
 		response = await dispatchFetch(listeners.get("fetch"), request);
 		expect(await response.text()).toBe("page");
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1"]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v2", "cb-pages-v2"]);
 
 		cacheStorage.matchCalls.length = 0;
 		const guideRequest = makeRequest("/brew/recipe-1/guide?x=2", { mode: "navigate" });
@@ -338,7 +342,7 @@ describe("public service worker", () => {
 		await pages.put("/brew/recipe-1/guide", new Response("page guide"));
 		response = await dispatchFetch(listeners.get("fetch"), guideRequest);
 		expect(await response.text()).toBe("saved guide");
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1"]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v2", "cb-pages-v2", "cb-recipes-v2"]);
 
 		cacheStorage.matchCalls.length = 0;
 		await pages.delete(request);
@@ -348,12 +352,74 @@ describe("public service worker", () => {
 		response = await dispatchFetch(listeners.get("fetch"), queryRequest);
 		expect(response.status).toBe(302);
 		expect(response.headers.get("location")).toBe(`${ORIGIN}/offline`);
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1", "cb-static-v1"]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v2", "cb-pages-v2", "cb-static-v2"]);
 
 		cacheStorage.matchCalls.length = 0;
 		response = await dispatchFetch(listeners.get("fetch"), makeRequest("/offline", { mode: "navigate" }));
 		expect(await response.text()).toBe("offline");
-		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v1", "cb-pages-v1", "cb-recipes-v1", "cb-static-v1"]);
+		expect(cacheStorage.matchCalls).toEqual(["cb-recipes-v2", "cb-pages-v2", "cb-static-v2"]);
+	});
+
+	it("uses only the canonical saved guide for a missing scaled URL, never another query variant", async () => {
+		const { cacheStorage, listeners } = createWorker(async () => {
+			throw new Error("offline");
+		});
+		const recipes = await cacheStorage.open("cb-recipes-v2");
+		const staticCache = await cacheStorage.open("cb-static-v2");
+		await recipes.put("/brew/recipe-1/guide?x=3", new Response("wrong variant"));
+		await recipes.put("/brew/recipe-1/guide", new Response("canonical"));
+		await staticCache.put("/offline", new Response("offline"));
+		for (const search of ["?x=2", "?x=1.1333333333333333", "?x=1.5"]) {
+			const response = await dispatchFetch(
+				listeners.get("fetch"),
+				makeRequest(`/brew/recipe-1/guide${search}`, { mode: "navigate" }),
+			);
+			expect(await response.text()).toBe("canonical");
+		}
+		for (const path of ["/brew/recipe-1/guide?private=1", "/brew/recipe-2/guide?x=2"]) {
+			const response = await dispatchFetch(listeners.get("fetch"), makeRequest(path, { mode: "navigate" }));
+			expect(response.status).toBe(302);
+			expect(response.headers.get("location")).toBe(`${ORIGIN}/offline`);
+		}
+		await recipes.delete("/brew/recipe-1/guide");
+		const missing = await dispatchFetch(
+			listeners.get("fetch"),
+			makeRequest("/brew/recipe-1/guide?x=2", { mode: "navigate" }),
+		);
+		expect(missing.status).toBe(302);
+	});
+
+	it("prefers the exact cached scaled page over the canonical saved guide", async () => {
+		const { cacheStorage, listeners } = createWorker(async () => {
+			throw new Error("offline");
+		});
+		const recipes = await cacheStorage.open("cb-recipes-v2");
+		const pages = await cacheStorage.open("cb-pages-v2");
+		await recipes.put("/brew/recipe-1/guide", new Response("canonical"));
+		await pages.put("/brew/recipe-1/guide?x=2", new Response("exact"));
+		const response = await dispatchFetch(
+			listeners.get("fetch"),
+			makeRequest("/brew/recipe-1/guide?x=2", { mode: "navigate" }),
+		);
+		expect(await response.text()).toBe("exact");
+	});
+
+	it("does not save a redirected or non-HTML recipe response", async () => {
+		for (const response of [
+			new Response("flight", { headers: { "Content-Type": "text/x-component" } }),
+			Object.defineProperty(new Response("login", { headers: { "Content-Type": "text/html" } }), "redirected", {
+				value: true,
+			}),
+		]) {
+			const { cacheStorage, listeners } = createWorker(async () => response);
+			const result = await dispatchMessage(listeners.get("message"), {
+				type: "save-recipe",
+				id: "recipe-1",
+				name: "Test Coffee",
+			});
+			expect(result).toEqual({ ok: false });
+			expect(await (await cacheStorage.open("cb-recipes-v2")).match("/offline-index.json")).toBeUndefined();
+		}
 	});
 
 	it("saves both recipe pages, referenced static assets, and the offline index", async () => {
@@ -379,8 +445,8 @@ describe("public service worker", () => {
 		});
 
 		expect(result).toEqual({ ok: true });
-		const recipes = await cacheStorage.open("cb-recipes-v1");
-		const staticCache = await cacheStorage.open("cb-static-v1");
+		const recipes = await cacheStorage.open("cb-recipes-v2");
+		const staticCache = await cacheStorage.open("cb-static-v2");
 		expect(await recipes.match("/brew/recipe-1")).toBeTruthy();
 		expect(await recipes.match("/brew/recipe-1/guide")).toBeTruthy();
 		expect(await staticCache.match("/_next/static/css/app.css")).toBeTruthy();
@@ -394,26 +460,67 @@ describe("public service worker", () => {
 		);
 	});
 
+	it("does not repopulate the page cache from a navigation started before auth changed", async () => {
+		let finish!: (response: Response) => void;
+		const fetchStub = (() =>
+			new Promise<Response>((resolve) => {
+				finish = resolve;
+			})) as typeof fetch;
+		const { cacheStorage, listeners } = createWorker(fetchStub);
+		const pending = dispatchFetch(listeners.get("fetch"), makeRequest("/brew/recipe-1/guide?x=2", { mode: "navigate" }));
+		await dispatchMessage(listeners.get("message"), { type: "clear-user-data" });
+		finish(new Response("old account", { headers: { "Content-Type": "text/html" } }));
+		expect(await (await pending).text()).toBe("old account");
+		expect(await (await cacheStorage.open("cb-pages-v2")).match("/brew/recipe-1/guide?x=2")).toBeUndefined();
+	});
+
+	it("does not complete a save started before auth changed", async () => {
+		let finish!: (response: Response) => void;
+		const fetchStub = vi
+			.fn<typeof fetch>()
+			.mockImplementationOnce(
+				() =>
+					new Promise<Response>((resolve) => {
+						finish = resolve;
+					}),
+			)
+			.mockImplementation(
+				async () => new Response("<html>old account</html>", { headers: { "Content-Type": "text/html" } }),
+			);
+		const { cacheStorage, listeners } = createWorker(fetchStub);
+		const pending = dispatchMessage(listeners.get("message"), {
+			type: "save-recipe",
+			id: "recipe-1",
+			name: "Test Coffee",
+		});
+		await dispatchMessage(listeners.get("message"), { type: "clear-user-data" });
+		finish(new Response("<html>old account</html>", { headers: { "Content-Type": "text/html" } }));
+		expect(await pending).toEqual({ ok: false });
+		expect(await (await cacheStorage.open("cb-recipes-v2")).match("/brew/recipe-1/guide")).toBeUndefined();
+	});
+
 	it("clears cached user pages and recipes while retaining static assets", async () => {
 		const { cacheStorage, listeners } = createWorker();
-		await (await cacheStorage.open("cb-static-v1")).put("/coffee-brew-logo.svg", new Response("logo"));
-		await (await cacheStorage.open("cb-pages-v1")).put("/catalog", new Response("page"));
-		await (await cacheStorage.open("cb-recipes-v1")).put("/brew/recipe-1", new Response("recipe"));
+		await (await cacheStorage.open("cb-static-v2")).put("/coffee-brew-logo.svg", new Response("logo"));
+		await (await cacheStorage.open("cb-pages-v2")).put("/catalog", new Response("page"));
+		await (await cacheStorage.open("cb-recipes-v2")).put("/brew/recipe-1", new Response("recipe"));
 
 		await expect(dispatchMessage(listeners.get("message"), { type: "clear-user-data" })).resolves.toEqual({
 			ok: true,
 		});
-		expect(await cacheStorage.keys()).toEqual(["cb-static-v1"]);
+		expect(await cacheStorage.keys()).toEqual(["cb-static-v2"]);
 	});
 
 	it("removes both saved pages and the matching index entry", async () => {
 		const { cacheStorage, listeners } = createWorker();
-		const recipes = await cacheStorage.open("cb-recipes-v1");
-		const pages = await cacheStorage.open("cb-pages-v1");
+		const recipes = await cacheStorage.open("cb-recipes-v2");
+		const pages = await cacheStorage.open("cb-pages-v2");
 		await recipes.put("/brew/recipe-1", new Response("recipe"));
 		await recipes.put("/brew/recipe-1/guide", new Response("guide"));
 		await pages.put("/brew/recipe-1?view=full", new Response("public recipe"));
 		await pages.put("/brew/recipe-1/guide?view=full", new Response("public guide"));
+		await pages.put("/brew/recipe-1/guide?x=2", new Response("scaled guide"));
+		await pages.put("/brew/recipe-1/guide", new Response("canonical guide"));
 		await recipes.put(
 			"/offline-index.json",
 			new Response(
@@ -431,6 +538,8 @@ describe("public service worker", () => {
 		expect(await recipes.match("/brew/recipe-1/guide")).toBeUndefined();
 		expect(await pages.match("/brew/recipe-1?view=full")).toBeUndefined();
 		expect(await pages.match("/brew/recipe-1/guide?view=full")).toBeUndefined();
+		expect(await pages.match("/brew/recipe-1/guide?x=2")).toBeUndefined();
+		expect(await pages.match("/brew/recipe-1/guide")).toBeUndefined();
 		await expect(recipes.match("/offline-index.json").then((response) => response?.json())).resolves.toEqual([
 			{ id: "recipe-2", name: "Other Coffee", savedAt: "2026-12-20T00:00:00.000Z" },
 		]);
